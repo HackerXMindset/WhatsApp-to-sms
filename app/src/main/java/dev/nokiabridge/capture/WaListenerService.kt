@@ -24,6 +24,7 @@ class WaListenerService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
         if (sbn == null) return
         if (sbn.packageName == "com.whatsapp" || sbn.packageName == "com.whatsapp.w4b") {
+            ReplyStore.sawRemoval(sbn.key)
             ReplyStore.remove(sbn.key, sbn.postTime)
         }
     }

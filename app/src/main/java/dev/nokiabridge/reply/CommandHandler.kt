@@ -34,7 +34,8 @@ object CommandHandler {
             Store.addLog(h.title, "reply failed", "")
             return "can't reply to ${h.tag}, open WhatsApp"
         }
-        Store.addLog(h.title, "replied", c.text)
-        return if (Store.confirmReplies) "ok ${Gsm.clean(h.title)}" else null
+        val logId = Store.addLog(h.title, "handed to WhatsApp, waiting", c.text)
+        ReplyStore.expectEcho(ctx, h, c.text, logId)
+        return null // answered once WhatsApp reacts, or after 12 seconds
     }
 }
