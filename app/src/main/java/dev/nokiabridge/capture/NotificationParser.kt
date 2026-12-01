@@ -14,18 +14,18 @@ data class Parsed(
     val messages: List<ParsedMsg>,
     val reply: Pair<NotificationCompat.Action, RemoteInput>? = null,
     val mine: List<ParsedMsg> = emptyList(),
+    val app: String = Apps.WHATSAPP,
 )
 
 /** Turns a WhatsApp notification into a chat plus its (other people's) messages. */
 object NotificationParser {
-    private val PACKAGES = setOf("com.whatsapp", "com.whatsapp.w4b")
     private val SKIP_CATEGORIES = setOf(
         Notification.CATEGORY_CALL, Notification.CATEGORY_PROGRESS,
         Notification.CATEGORY_SERVICE, Notification.CATEGORY_STATUS,
     )
     private val countSuffix = Regex("\\s*\\(\\d+ (new )?messages?\\)\\s*$", RegexOption.IGNORE_CASE)
     private val junk = Regex(
-        "^(\\d+ new messages?|new messages?|checking for new messages.*)$",
+        "^(\\d+ new messages?|(you have )?(a )?new messages?|checking for new messages.*)$",
         RegexOption.IGNORE_CASE,
     )
 
@@ -40,7 +40,7 @@ object NotificationParser {
     }
 
     fun parse(sbn: StatusBarNotification): Parsed? {
-        if (sbn.packageName !in PACKAGES) return null
+        val app = Apps.of(sbn.packageName) ?: return null
         val n = sbn.notification ?: return null
         if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
         if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return null
@@ -81,7 +81,7 @@ object NotificationParser {
         if (out.isEmpty() && mineMsgs.isEmpty()) return null
         return Parsed(
             chatId, title, style?.isGroupConversation == true,
-            out.sortedBy { it.time }, findReply(n), mineMsgs,
+            out.sortedBy { it.time }, findReply(n), mineMsgs, app,
         )
     }
 }
