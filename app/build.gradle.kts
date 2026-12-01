@@ -12,8 +12,8 @@ android {
         applicationId = "dev.nokiabridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1-forwarder"
+        versionCode = 2
+        versionName = "0.2-reply"
     }
     buildTypes {
         release { isMinifyEnabled = false }

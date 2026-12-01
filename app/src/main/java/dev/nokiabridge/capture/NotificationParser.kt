@@ -3,6 +3,7 @@ package dev.nokiabridge.capture
 import android.app.Notification
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 
 data class ParsedMsg(val sender: String, val text: String, val time: Long)
 
@@ -11,6 +12,7 @@ data class Parsed(
     val title: String,
     val isGroup: Boolean,
     val messages: List<ParsedMsg>,
+    val reply: Pair<NotificationCompat.Action, RemoteInput>? = null,
 )
 
 /** Turns a WhatsApp notification into a chat plus its (other people's) messages. */
@@ -25,6 +27,16 @@ object NotificationParser {
         "^(\\d+ new messages?|new messages?|checking for new messages.*)$",
         RegexOption.IGNORE_CASE,
     )
+
+    /** WhatsApp's "Reply" action is the one that carries a free-text RemoteInput. */
+    private fun findReply(n: Notification): Pair<NotificationCompat.Action, RemoteInput>? {
+        for (i in 0 until NotificationCompat.getActionCount(n)) {
+            val a = NotificationCompat.getAction(n, i) ?: continue
+            val ri = a.remoteInputs?.firstOrNull { it.allowFreeFormInput } ?: continue
+            return a to ri
+        }
+        return null
+    }
 
     fun parse(sbn: StatusBarNotification): Parsed? {
         if (sbn.packageName !in PACKAGES) return null
@@ -62,6 +74,9 @@ object NotificationParser {
             out.add(ParsedMsg(title, text, sbn.postTime))
         }
         if (out.isEmpty()) return null
-        return Parsed(chatId, title, style?.isGroupConversation == true, out.sortedBy { it.time })
+        return Parsed(
+            chatId, title, style?.isGroupConversation == true,
+            out.sortedBy { it.time }, findReply(n),
+        )
     }
 }

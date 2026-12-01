@@ -37,6 +37,16 @@ object Store {
         val app = ctx.applicationContext
         sp = app.getSharedPreferences("nb", Context.MODE_PRIVATE)
         wm = app.getSharedPreferences("nb_wm", Context.MODE_PRIVATE)
+        // One-time: chats saved by the first version were all off; chats are now on by default.
+        if (!sp.getBoolean("autoOn", false)) {
+            try {
+                val a = JSONArray(sp.getString("chats", "[]"))
+                for (i in 0 until a.length()) a.getJSONObject(i).put("on", true)
+                sp.edit().putString("chats", a.toString()).putBoolean("autoOn", true).apply()
+            } catch (_: Exception) {
+                sp.edit().putBoolean("autoOn", true).apply()
+            }
+        }
     }
 
     fun bump() {
@@ -77,6 +87,36 @@ object Store {
         get() = sp.getBoolean("long", false)
         set(v) {
             sp.edit().putBoolean("long", v).apply()
+            bump()
+        }
+
+    var replyEnabled: Boolean
+        get() = sp.getBoolean("reply", true)
+        set(v) {
+            sp.edit().putBoolean("reply", v).apply()
+            bump()
+        }
+
+    var confirmReplies: Boolean
+        get() = sp.getBoolean("confirm", true)
+        set(v) {
+            sp.edit().putBoolean("confirm", v).apply()
+            bump()
+        }
+
+    /** How long a chat stays answerable after its last message, in minutes. */
+    var replyWindowMin: Int
+        get() = sp.getInt("window", 30)
+        set(v) {
+            sp.edit().putInt("window", v.coerceIn(1, 240)).apply()
+            bump()
+        }
+
+    /** Optional: when set, every command from the Nokia must start with it. */
+    var pin: String
+        get() = sp.getString("pin", "") ?: ""
+        set(v) {
+            sp.edit().putString("pin", v).apply()
             bump()
         }
 
@@ -131,7 +171,7 @@ object Store {
     @Synchronized
     fun touchChat(id: String, title: String, group: Boolean, time: Long): Chat {
         val c = chatMap[id]?.copy(title = title, isGroup = group, lastSeen = time)
-            ?: Chat(id, title, group, false, "", time)
+            ?: Chat(id, title, group, true, "", time)
         chatMap[id] = c
         saveChats()
         bump()

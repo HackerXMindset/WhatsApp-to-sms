@@ -4,11 +4,12 @@ import android.content.Context
 import android.service.notification.StatusBarNotification
 import dev.nokiabridge.core.Store
 import dev.nokiabridge.format.SmsFormatter
+import dev.nokiabridge.reply.ReplyStore
 import dev.nokiabridge.send.Sender
 
 /**
- * notification -> parse -> new messages only (watermark) -> whitelist -> pause/number
- * -> block words -> daily cap -> format -> send
+ * notification -> parse -> keep reply action -> new messages only (watermark) -> chat on?
+ * -> pause/number -> block words -> daily cap -> format with tag -> send
  */
 object Pipeline {
     fun handle(ctx: Context, sbn: StatusBarNotification) {
@@ -16,13 +17,19 @@ object Pipeline {
         val p = NotificationParser.parse(sbn) ?: return
         val chat = Store.touchChat(p.chatId, p.title, p.isGroup, sbn.postTime)
 
+        // Refresh the chat's reply action on every update, even when there is nothing new to send.
+        val reply = p.reply
+        if (chat.enabled && Store.replyEnabled && reply != null) {
+            ReplyStore.put(chat.id, chat.title, reply.first, reply.second, sbn.key, sbn.postTime)
+        }
+
         // WhatsApp re-posts the whole message list on every update: keep only what is new.
         val last = Store.watermark(p.chatId)
         val fresh = if (last < 0) p.messages.takeLast(1) else p.messages.filter { it.time > last }
         if (fresh.isEmpty()) return
         Store.setWatermark(p.chatId, fresh.maxOf { it.time })
 
-        if (!chat.enabled) return // not whitelisted: nothing is logged or stored
+        if (!chat.enabled) return // switched off: nothing is logged or stored
 
         val stop = when {
             Store.paused -> "paused"
@@ -52,11 +59,14 @@ object Pipeline {
                 Store.addLog(chat.title, "daily cap reached", "")
                 continue
             }
+            // "2" = answer with "r 2 ..."; "-" = this chat cannot be answered from the Nokia.
+            val label = if (!Store.replyEnabled) null else (ReplyStore.tagOf(chat.id)?.toString() ?: "-")
             val body = SmsFormatter.build(
-                chat, sender, kept, Store.shortenNames, if (Store.longMessages) 459 else 160,
+                chat, sender, kept, Store.shortenNames, if (Store.longMessages) 459 else 160, label,
             )
             val id = Store.addLog(chat.title, "sending", body)
             Sender.send(ctx, body, id)
+            ReplyStore.markForwarded(chat.id)
         }
     }
 }

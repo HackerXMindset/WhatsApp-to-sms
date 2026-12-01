@@ -18,7 +18,10 @@ object SmsFormatter {
         if (shorten) shortName(raw) else Gsm.clean(raw)
 
     /** "Mama: text" for a chat, "Family/Anna: text" for a group. */
-    fun build(chat: Chat, sender: String, texts: List<String>, shorten: Boolean, maxChars: Int): String {
+    fun build(
+        chat: Chat, sender: String, texts: List<String>, shorten: Boolean, maxChars: Int,
+        tagLabel: String? = null,
+    ): String {
         val body = texts.joinToString(" / ") { Gsm.clean(it).ifBlank { "[emoji]" } }
         val who = if (chat.isGroup) {
             val g = Gsm.clean(chat.title)
@@ -27,7 +30,7 @@ object SmsFormatter {
         } else {
             nameOf(chat.title, shorten)
         }
-        val full = "$who: $body"
+        val full = (if (tagLabel != null) "$tagLabel " else "") + "$who: $body"
         return if (full.length <= maxChars) full else full.take(maxChars - 3).trimEnd() + "..."
     }
 }
