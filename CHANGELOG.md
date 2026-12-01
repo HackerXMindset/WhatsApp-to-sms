@@ -3,6 +3,15 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.7
+- New Setup row on Home: Bridge is listening. It is ticked only while Android has really connected Bridge to your notifications. Notification access can look switched on without that.
+- The Fix button next to it restarts the listener.
+- The Log notes each time the listener connects.
+
+## 0.6
+- The Log now explains what Bridge did not forward. Chat notifications from an app Bridge does not know show as `other app, not forwarded` with the app's package name. WhatsApp or Telegram notifications it could not read show as `ignored:` with the reason.
+- Errors inside Bridge now show up in the Log instead of vanishing.
+
 ## 0.5
 - Updates now install over the old copy. Bridge is signed with one fixed key that lives in this repo.
 - Every push builds a signed APK and publishes it on the Releases page with these notes.

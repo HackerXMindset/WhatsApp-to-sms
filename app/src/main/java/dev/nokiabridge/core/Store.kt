@@ -57,6 +57,16 @@ object Store {
         version.intValue++
     }
 
+    /** True only while Android has really connected the notification listener to Bridge. */
+    @Volatile
+    var listenerConnected: Boolean = false
+        private set
+
+    fun setListener(up: Boolean) {
+        listenerConnected = up
+        bump()
+    }
+
     // ---- settings ----
 
     var nokiaNumber: String
