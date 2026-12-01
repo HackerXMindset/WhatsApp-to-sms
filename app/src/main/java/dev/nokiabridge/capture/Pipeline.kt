@@ -1,0 +1,62 @@
+package dev.nokiabridge.capture
+
+import android.content.Context
+import android.service.notification.StatusBarNotification
+import dev.nokiabridge.core.Store
+import dev.nokiabridge.format.SmsFormatter
+import dev.nokiabridge.send.Sender
+
+/**
+ * notification -> parse -> new messages only (watermark) -> whitelist -> pause/number
+ * -> block words -> daily cap -> format -> send
+ */
+object Pipeline {
+    fun handle(ctx: Context, sbn: StatusBarNotification) {
+        Store.init(ctx)
+        val p = NotificationParser.parse(sbn) ?: return
+        val chat = Store.touchChat(p.chatId, p.title, p.isGroup, sbn.postTime)
+
+        // WhatsApp re-posts the whole message list on every update: keep only what is new.
+        val last = Store.watermark(p.chatId)
+        val fresh = if (last < 0) p.messages.takeLast(1) else p.messages.filter { it.time > last }
+        if (fresh.isEmpty()) return
+        Store.setWatermark(p.chatId, fresh.maxOf { it.time })
+
+        if (!chat.enabled) return // not whitelisted: nothing is logged or stored
+
+        val stop = when {
+            Store.paused -> "paused"
+            Store.nokiaNumber.isBlank() -> "no Nokia number set"
+            else -> null
+        }
+
+        // One SMS per run of consecutive messages from the same sender.
+        val runs = ArrayList<Pair<String, MutableList<String>>>()
+        for (m in fresh) {
+            if (runs.isNotEmpty() && runs.last().first == m.sender) runs.last().second.add(m.text)
+            else runs.add(m.sender to mutableListOf(m.text))
+        }
+
+        val words = chat.block.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        for ((sender, texts) in runs) {
+            if (stop != null) {
+                Store.addLog(chat.title, stop, "")
+                continue
+            }
+            val kept = texts.filter { t -> words.none { t.lowercase().contains(it) } }
+            if (kept.isEmpty()) {
+                Store.addLog(chat.title, "filtered", "")
+                continue
+            }
+            if (!Store.tryConsume()) {
+                Store.addLog(chat.title, "daily cap reached", "")
+                continue
+            }
+            val body = SmsFormatter.build(
+                chat, sender, kept, Store.shortenNames, if (Store.longMessages) 459 else 160,
+            )
+            val id = Store.addLog(chat.title, "sending", body)
+            Sender.send(ctx, body, id)
+        }
+    }
+}

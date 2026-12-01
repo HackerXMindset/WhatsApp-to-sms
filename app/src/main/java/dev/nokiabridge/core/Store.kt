@@ -1,0 +1,229 @@
+package dev.nokiabridge.core
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.mutableIntStateOf
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+
+data class Chat(
+    val id: String,
+    val title: String,
+    val isGroup: Boolean,
+    val enabled: Boolean,
+    val block: String,
+    val lastSeen: Long,
+)
+
+data class LogEntry(
+    val id: Long,
+    val time: Long,
+    val chat: String,
+    val result: String,
+    val text: String,
+)
+
+/** All app state: settings, chat whitelist, per-chat watermarks, send log. */
+object Store {
+    private lateinit var sp: SharedPreferences
+    private lateinit var wm: SharedPreferences
+
+    /** Screens read this so they redraw whenever anything changes. */
+    val version = mutableIntStateOf(0)
+
+    fun init(ctx: Context) {
+        if (::sp.isInitialized) return
+        val app = ctx.applicationContext
+        sp = app.getSharedPreferences("nb", Context.MODE_PRIVATE)
+        wm = app.getSharedPreferences("nb_wm", Context.MODE_PRIVATE)
+    }
+
+    fun bump() {
+        version.intValue++
+    }
+
+    // ---- settings ----
+
+    var nokiaNumber: String
+        get() = sp.getString("number", "") ?: ""
+        set(v) {
+            sp.edit().putString("number", v.filter { it.isDigit() || it == '+' }).apply()
+            bump()
+        }
+
+    var paused: Boolean
+        get() = sp.getBoolean("paused", false)
+        set(v) {
+            sp.edit().putBoolean("paused", v).apply()
+            bump()
+        }
+
+    var dailyCap: Int
+        get() = sp.getInt("cap", 30)
+        set(v) {
+            sp.edit().putInt("cap", v.coerceIn(1, 500)).apply()
+            bump()
+        }
+
+    var shortenNames: Boolean
+        get() = sp.getBoolean("short", true)
+        set(v) {
+            sp.edit().putBoolean("short", v).apply()
+            bump()
+        }
+
+    var longMessages: Boolean
+        get() = sp.getBoolean("long", false)
+        set(v) {
+            sp.edit().putBoolean("long", v).apply()
+            bump()
+        }
+
+    // ---- daily SMS counter (a failed send still counts) ----
+
+    @Synchronized
+    fun sentToday(): Int =
+        if (sp.getString("day", "") == LocalDate.now().toString()) sp.getInt("count", 0) else 0
+
+    @Synchronized
+    fun tryConsume(): Boolean {
+        val n = sentToday()
+        if (n >= dailyCap) return false
+        sp.edit().putString("day", LocalDate.now().toString()).putInt("count", n + 1).apply()
+        bump()
+        return true
+    }
+
+    // ---- chats ----
+
+    private val chatMap: LinkedHashMap<String, Chat> by lazy {
+        val m = LinkedHashMap<String, Chat>()
+        try {
+            val a = JSONArray(sp.getString("chats", "[]"))
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                m[o.getString("id")] = Chat(
+                    o.getString("id"), o.getString("title"), o.optBoolean("group"),
+                    o.optBoolean("on"), o.optString("block"), o.optLong("seen"),
+                )
+            }
+        } catch (_: Exception) {
+        }
+        m
+    }
+
+    private fun saveChats() {
+        val a = JSONArray()
+        chatMap.values.forEach {
+            a.put(
+                JSONObject().put("id", it.id).put("title", it.title).put("group", it.isGroup)
+                    .put("on", it.enabled).put("block", it.block).put("seen", it.lastSeen)
+            )
+        }
+        sp.edit().putString("chats", a.toString()).apply()
+    }
+
+    @Synchronized
+    fun chats(): List<Chat> = chatMap.values.toList()
+
+    /** Adds a chat (switched off) the first time it notifies, otherwise refreshes its title. */
+    @Synchronized
+    fun touchChat(id: String, title: String, group: Boolean, time: Long): Chat {
+        val c = chatMap[id]?.copy(title = title, isGroup = group, lastSeen = time)
+            ?: Chat(id, title, group, false, "", time)
+        chatMap[id] = c
+        saveChats()
+        bump()
+        return c
+    }
+
+    @Synchronized
+    fun setEnabled(id: String, on: Boolean) {
+        chatMap[id]?.let {
+            chatMap[id] = it.copy(enabled = on)
+            saveChats()
+            bump()
+        }
+    }
+
+    @Synchronized
+    fun setBlock(id: String, words: String) {
+        chatMap[id]?.let {
+            chatMap[id] = it.copy(block = words)
+            saveChats()
+            bump()
+        }
+    }
+
+    // ---- watermark: newest message time already handled per chat ----
+
+    fun watermark(id: String): Long = wm.getLong(id, -1L)
+
+    fun setWatermark(id: String, t: Long) {
+        wm.edit().putLong(id, t).apply()
+    }
+
+    // ---- log (last 200; text is kept only for SMS that were actually sent) ----
+
+    private val logList: ArrayList<LogEntry> by lazy {
+        val l = ArrayList<LogEntry>()
+        try {
+            val a = JSONArray(sp.getString("log", "[]"))
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                l.add(
+                    LogEntry(
+                        o.getLong("id"), o.getLong("t"), o.getString("chat"),
+                        o.getString("res"), o.optString("text"),
+                    )
+                )
+            }
+        } catch (_: Exception) {
+        }
+        l
+    }
+
+    private fun saveLog() {
+        val a = JSONArray()
+        logList.forEach {
+            a.put(
+                JSONObject().put("id", it.id).put("t", it.time).put("chat", it.chat)
+                    .put("res", it.result).put("text", it.text)
+            )
+        }
+        sp.edit().putString("log", a.toString()).apply()
+    }
+
+    @Synchronized
+    fun addLog(chat: String, result: String, text: String): Long {
+        val id = sp.getLong("seq", 0L) + 1
+        sp.edit().putLong("seq", id).apply()
+        logList.add(0, LogEntry(id, System.currentTimeMillis(), chat, result, text))
+        while (logList.size > 200) logList.removeAt(logList.size - 1)
+        saveLog()
+        bump()
+        return id
+    }
+
+    @Synchronized
+    fun updateLog(id: Long, result: String) {
+        val i = logList.indexOfFirst { it.id == id }
+        if (i < 0) return
+        val cur = logList[i]
+        if (result == "sent" && cur.result != "sending") return // never overwrite a failure
+        logList[i] = cur.copy(result = result)
+        saveLog()
+        bump()
+    }
+
+    @Synchronized
+    fun log(): List<LogEntry> = logList.toList()
+
+    @Synchronized
+    fun clearLog() {
+        logList.clear()
+        saveLog()
+        bump()
+    }
+}
