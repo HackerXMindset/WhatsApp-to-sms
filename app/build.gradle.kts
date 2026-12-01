@@ -12,8 +12,8 @@ android {
         applicationId = "dev.nokiabridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3-reply-check"
+        versionCode = 4
+        versionName = "0.4-telegram"
     }
     buildTypes {
         release { isMinifyEnabled = false }

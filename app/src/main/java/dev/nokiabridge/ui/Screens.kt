@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
+import dev.nokiabridge.capture.Apps
 import dev.nokiabridge.core.Chat
 import dev.nokiabridge.core.LogEntry
 import dev.nokiabridge.core.Store
@@ -145,6 +146,14 @@ fun HomeScreen() {
         ToggleRow("Shorten names (Anna V.)", Store.shortenNames) { Store.shortenNames = it }
         ToggleRow("Allow long messages (up to 3 SMS)", Store.longMessages) { Store.longMessages = it }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        Text("Apps", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        ToggleRow("Forward WhatsApp", Store.appOn(Apps.WHATSAPP)) { Store.setAppOn(Apps.WHATSAPP, it) }
+        ToggleRow("Forward Telegram", Store.appOn(Apps.TELEGRAM)) { Store.setAppOn(Apps.TELEGRAM, it) }
+        Text(
+            "Telegram channels and bots can be noisy. Switch those chats off in the Chats tab.",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Text("Replying from the Nokia", fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Text(
             "Text this phone's number from the Nokia: r hello (latest chat), r 2 hello (chat 2), list, pause, resume, help.",
@@ -210,7 +219,7 @@ fun ChatsScreen() {
         }
         if (chats.isEmpty()) {
             Text(
-                "No chats yet. A chat shows up here the first time it sends you a WhatsApp message while notification access is on.",
+                "No chats yet. A chat shows up here the first time it sends you a WhatsApp or Telegram message while notification access is on.",
                 Modifier.padding(16.dp),
             )
         }
@@ -229,7 +238,7 @@ private fun ChatRow(c: Chat) {
             Column(Modifier.weight(1f)) {
                 Text(c.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(
-                    (if (c.isGroup) "Group" else "Chat") +
+                    "${c.app} " + (if (c.isGroup) "group" else "chat") +
                         (if (c.block.isNotBlank()) ", blocks: ${c.block}" else ""),
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

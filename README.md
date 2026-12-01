@@ -1,6 +1,6 @@
 # Bridge
 
-Forwards your WhatsApp chats to a keypad phone as SMS, and lets you answer from its keypad.
+Forwards your WhatsApp and Telegram chats to a keypad phone as SMS, and lets you answer from its keypad.
 
 ## Install
 1. Build the APK in Android Studio, or push to GitHub (Actions builds `app-debug.apk`).
@@ -29,3 +29,9 @@ After a reply Bridge waits up to 12 seconds for WhatsApp to react:
 - the chat notification just disappears: `probably sent to Mama`
 - nothing happens: `not sure it reached Mama, check WhatsApp`
 The Log tab records the same result.
+
+## Telegram
+Works the same way as WhatsApp, through Telegram's notifications. Telegram messages are marked `TG`, for example `2 TG Anna: lunch?`.
+Telegram (Play Store or telegram.org version), Telegram Beta and Telegram X are all recognised.
+Message previews must be on in Telegram's notification settings.
+Switch WhatsApp or Telegram off as a whole on the Home tab, or single chats in the Chats tab.

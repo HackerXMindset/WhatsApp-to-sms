@@ -49,6 +49,11 @@ class FormatTest {
     }
 
     @Test
+    fun marksTelegram() {
+        assertEquals("2 TG Mama: hi", SmsFormatter.build(one, "Mama", listOf("hi"), true, 160, "2", "TG"))
+    }
+
+    @Test
     fun emojiOnlyBecomesPlaceholder() {
         assertEquals("Mama: [emoji]", SmsFormatter.build(one, "Mama", listOf("\uD83D\uDE02"), true, 160))
     }

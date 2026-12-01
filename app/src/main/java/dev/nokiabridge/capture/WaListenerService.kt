@@ -23,7 +23,7 @@ class WaListenerService : NotificationListenerService() {
     // Dismissed or opened on the phone: that chat's reply action is no longer trusted.
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
         if (sbn == null) return
-        if (sbn.packageName == "com.whatsapp" || sbn.packageName == "com.whatsapp.w4b") {
+        if (Apps.of(sbn.packageName) != null) {
             ReplyStore.sawRemoval(sbn.key)
             ReplyStore.remove(sbn.key, sbn.postTime)
         }
