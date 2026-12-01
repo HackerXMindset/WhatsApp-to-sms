@@ -3,8 +3,10 @@ package dev.nokiabridge.capture
 import android.content.ComponentName
 import android.os.Build
 import android.service.notification.NotificationListenerService
+import android.service.notification.NotificationListenerService.RankingMap
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import dev.nokiabridge.reply.ReplyStore
 
 /** Android binds this by itself at boot and after updates once notification access is on. */
 class WaListenerService : NotificationListenerService() {
@@ -14,7 +16,15 @@ class WaListenerService : NotificationListenerService() {
         try {
             Pipeline.handle(applicationContext, sbn)
         } catch (t: Throwable) {
-            Log.e("NokiaBridge", "handling notification failed", t)
+            Log.e("Bridge", "handling notification failed", t)
+        }
+    }
+
+    // Dismissed or opened on the phone: that chat's reply action is no longer trusted.
+    override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
+        if (sbn == null) return
+        if (sbn.packageName == "com.whatsapp" || sbn.packageName == "com.whatsapp.w4b") {
+            ReplyStore.remove(sbn.key, sbn.postTime)
         }
     }
 

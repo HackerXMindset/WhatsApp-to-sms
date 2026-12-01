@@ -1,17 +1,24 @@
-# Nokia Bridge (step 1: forwarder)
+# Bridge
 
-Forwards chosen WhatsApp chats to your Nokia as plain SMS. Replying from the Nokia comes in step 2.
+Forwards your WhatsApp chats to a keypad phone as SMS, and lets you answer from its keypad.
 
 ## Install
-1. Build the APK: open this folder in Android Studio and run it, or push it to a GitHub repo
-   (Actions builds `app-debug.apk` for you; see the Actions tab, artifact `nokia-bridge-debug-apk`).
-2. Open the app, go to Home and enter the Nokia's number.
-3. Fix the three setup rows (on Android 13+ you may first need App info > three dots > Allow restricted settings).
-4. Tap Send test SMS.
-5. Get a WhatsApp message while notification access is on. The chat appears in Chats. Switch it on.
+1. Build the APK in Android Studio, or push to GitHub (Actions builds `app-debug.apk`).
+2. Home: enter the Nokia's number, then fix the three setup rows.
+3. Send test SMS.
 
-## Notes
-- WhatsApp message previews must be on, or there is nothing to read.
-- Muted chats and chats open on the screen make no notification, so they are not forwarded.
-- The log keeps the text of SMS that were sent. Clear it from the Log tab.
-- Sideload only: Google Play does not allow this SMS use.
+## Using it
+Every chat is on by default. Switch off the ones you do not want in the Chats tab.
+A forwarded SMS looks like `2 Mama: are you coming?`. The number is the chat's tag.
+A `-` instead of a number means that chat cannot be answered from the Nokia.
+
+Answer by texting this phone's number from the Nokia:
+- `r hello` answers the latest chat
+- `r 2 hello` answers chat 2
+- `list` shows the chats you can answer
+- `pause` / `resume` stop and start forwarding
+- `help`
+
+A chat can be answered while its WhatsApp notification is still showing and inside the reply window.
+Opening or dismissing the chat on the phone ends it. Then Bridge texts back "open WhatsApp".
+Set a PIN to make Bridge ignore any text that does not start with it.

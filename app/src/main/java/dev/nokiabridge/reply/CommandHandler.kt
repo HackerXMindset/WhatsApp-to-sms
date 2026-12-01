@@ -1,0 +1,40 @@
+package dev.nokiabridge.reply
+
+import android.content.Context
+import dev.nokiabridge.core.Store
+import dev.nokiabridge.format.Gsm
+import dev.nokiabridge.send.Sender
+
+object CommandHandler {
+    fun handle(ctx: Context, body: String) {
+        val cmd = CommandParser.parse(body, Store.pin, ReplyStore.liveTags()) ?: return
+        val answer: String? = when (cmd) {
+            is Cmd.Reply -> reply(ctx, cmd)
+            Cmd.ListChats -> {
+                val live = ReplyStore.all()
+                if (live.isEmpty()) "no chats to reply to"
+                else live.joinToString(" / ") { "${it.tag} ${Gsm.clean(it.title)}" }
+            }
+            Cmd.Pause -> { Store.paused = true; "paused" }
+            Cmd.Resume -> { Store.paused = false; "resumed" }
+            Cmd.Help -> "r hi = reply to latest. r 2 hi = reply to chat 2. list, pause, resume."
+            Cmd.Unknown -> "unknown. send help"
+        }
+        if (answer != null) Sender.notice(ctx, answer)
+    }
+
+    /** Returns the SMS to send back, or null when all went well and confirmations are off. */
+    private fun reply(ctx: Context, c: Cmd.Reply): String? {
+        if (!Store.replyEnabled) return "replies are off"
+        if (!ReplyStore.allowRate()) return "too many replies, wait a while"
+        val h = (if (c.tag != null) ReplyStore.byTag(c.tag) else ReplyStore.latest())
+            ?: return if (c.tag != null) "chat ${c.tag} expired, open WhatsApp" else "nothing to reply to"
+        if (!ReplyStore.fire(ctx, h, c.text)) {
+            ReplyStore.drop(h.chatId)
+            Store.addLog(h.title, "reply failed", "")
+            return "can't reply to ${h.tag}, open WhatsApp"
+        }
+        Store.addLog(h.title, "replied", c.text)
+        return if (Store.confirmReplies) "ok ${Gsm.clean(h.title)}" else null
+    }
+}

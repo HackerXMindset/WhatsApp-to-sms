@@ -43,6 +43,12 @@ class FormatTest {
     }
 
     @Test
+    fun putsTagInFront() {
+        assertEquals("2 Mama: hi", SmsFormatter.build(one, "Mama", listOf("hi"), true, 160, "2"))
+        assertEquals("- Mama: hi", SmsFormatter.build(one, "Mama", listOf("hi"), true, 160, "-"))
+    }
+
+    @Test
     fun emojiOnlyBecomesPlaceholder() {
         assertEquals("Mama: [emoji]", SmsFormatter.build(one, "Mama", listOf("\uD83D\uDE02"), true, 160))
     }

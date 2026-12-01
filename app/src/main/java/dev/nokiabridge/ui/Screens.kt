@@ -60,21 +60,25 @@ fun HomeScreen() {
     val ctx = LocalContext.current
     Store.version.intValue // redraw whenever anything changes
 
-    val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    val askSms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         Store.bump()
     }
     val listenerOn = NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
-    val smsOn = ctx.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+    val smsOn = listOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
+        .all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     val batteryOn = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
     val ready = listenerOn && smsOn && Store.nokiaNumber.isNotBlank()
 
     var number by remember { mutableStateOf(Store.nokiaNumber) }
     var cap by remember { mutableStateOf(Store.dailyCap.toString()) }
+    var window by remember { mutableStateOf(Store.replyWindowMin.toString()) }
+    var pin by remember { mutableStateOf(Store.pin) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Text("Bridge", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         // The one loud element: a little LCD showing what the bridge is doing.
         Box(Modifier.fillMaxWidth().background(Lcd.glass).border(3.dp, Lcd.ink).padding(16.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -101,7 +105,9 @@ fun HomeScreen() {
         CheckRow("Notification access", listenerOn) {
             ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        CheckRow("Permission to send SMS", smsOn) { askSms.launch(Manifest.permission.SEND_SMS) }
+        CheckRow("Permission to send and read SMS", smsOn) {
+            askSms.launch(arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS))
+        }
         CheckRow("Battery set to unrestricted", batteryOn) {
             ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
@@ -138,6 +144,33 @@ fun HomeScreen() {
         )
         ToggleRow("Shorten names (Anna V.)", Store.shortenNames) { Store.shortenNames = it }
         ToggleRow("Allow long messages (up to 3 SMS)", Store.longMessages) { Store.longMessages = it }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+        Text("Replying from the Nokia", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(
+            "Text this phone's number from the Nokia: r hello (latest chat), r 2 hello (chat 2), list, pause, resume, help.",
+            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ToggleRow("Reply from the Nokia", Store.replyEnabled) { Store.replyEnabled = it }
+        ToggleRow("Confirm replies by SMS", Store.confirmReplies) { Store.confirmReplies = it }
+        OutlinedTextField(
+            value = window,
+            onValueChange = {
+                window = it.filter(Char::isDigit).take(3)
+                window.toIntOrNull()?.let { n -> Store.replyWindowMin = n }
+            },
+            label = { Text("Reply window (minutes)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            value = pin,
+            onValueChange = { pin = it.filter(Char::isLetterOrDigit).take(8); Store.pin = pin },
+            label = { Text("PIN (optional)") },
+            supportingText = { Text("If set, start every command with it: 1234 r 2 hello") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Button(onClick = { Toast.makeText(ctx, Sender.test(ctx), Toast.LENGTH_LONG).show() }) {
             Text("Send test SMS")
         }

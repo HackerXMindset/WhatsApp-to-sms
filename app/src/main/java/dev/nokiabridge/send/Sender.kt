@@ -45,6 +45,14 @@ object Sender {
         }
     }
 
+    /** A short status SMS to the Nokia (command answers, confirmations). Not counted in the daily cap. */
+    fun notice(ctx: Context, text: String) {
+        if (Store.nokiaNumber.isBlank()) return
+        val body = dev.nokiabridge.format.Gsm.clean(text).take(160)
+        if (body.isEmpty()) return
+        send(ctx, body, Store.addLog("Bridge", "sending", body))
+    }
+
     /** Test button: bypasses the whitelist and the daily cap. */
     fun test(ctx: Context): String {
         if (Store.nokiaNumber.isBlank()) return "Enter the Nokia number first"
