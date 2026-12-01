@@ -14,7 +14,11 @@ import dev.nokiabridge.send.Sender
 object Pipeline {
     fun handle(ctx: Context, sbn: StatusBarNotification) {
         Store.init(ctx)
-        val p = NotificationParser.parse(sbn) ?: return
+        val p = NotificationParser.parse(sbn)
+        if (p == null) {
+            Diagnostics.rejected(sbn, NotificationParser.lastReject)
+            return
+        }
         ReplyStore.sawOwnMessages(p.chatId, p.mine)
         val chat = Store.touchChat(p.chatId, p.title, p.isGroup, sbn.postTime)
 

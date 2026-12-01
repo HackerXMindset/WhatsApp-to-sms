@@ -1,10 +1,14 @@
 package dev.nokiabridge.ui
 
 import android.Manifest
+import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
+import android.service.notification.NotificationListenerService
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -46,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import dev.nokiabridge.capture.Apps
+import dev.nokiabridge.capture.WaListenerService
 import dev.nokiabridge.core.Chat
 import dev.nokiabridge.core.LogEntry
 import dev.nokiabridge.core.Store
@@ -68,7 +73,7 @@ fun HomeScreen() {
     val smsOn = listOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS)
         .all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     val batteryOn = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
-    val ready = listenerOn && smsOn && Store.nokiaNumber.isNotBlank()
+    val ready = listenerOn && Store.listenerConnected && smsOn && Store.nokiaNumber.isNotBlank()
 
     var number by remember { mutableStateOf(Store.nokiaNumber) }
     var cap by remember { mutableStateOf(Store.dailyCap.toString()) }
@@ -106,6 +111,7 @@ fun HomeScreen() {
         CheckRow("Notification access", listenerOn) {
             ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
+        CheckRow("Bridge is listening", Store.listenerConnected) { restartListener(ctx) }
         CheckRow("Permission to send and read SMS", smsOn) {
             askSms.launch(arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS))
         }
@@ -293,4 +299,14 @@ private fun LogRow(e: LogEntry) {
         if (e.text.isNotEmpty()) Text(e.text, fontSize = 12.sp)
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+/** Switching the service off and on makes Android bind it again; some phones need that after an install. */
+private fun restartListener(ctx: Context) {
+    val cn = ComponentName(ctx, WaListenerService::class.java)
+    val pm = ctx.packageManager
+    pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+    pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) NotificationListenerService.requestRebind(cn)
+    Toast.makeText(ctx, "Restarting the listener. If it stays off, switch Notification access off and on.", Toast.LENGTH_LONG).show()
 }

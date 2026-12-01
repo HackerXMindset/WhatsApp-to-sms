@@ -19,6 +19,10 @@ data class Parsed(
 
 /** Turns a WhatsApp notification into a chat plus its (other people's) messages. */
 object NotificationParser {
+    /** Why the last [parse] returned null; the pipeline logs the unexpected reasons. */
+    @Volatile
+    var lastReject: String = ""
+
     private val SKIP_CATEGORIES = setOf(
         Notification.CATEGORY_CALL, Notification.CATEGORY_PROGRESS,
         Notification.CATEGORY_SERVICE, Notification.CATEGORY_STATUS,
@@ -40,18 +44,19 @@ object NotificationParser {
     }
 
     fun parse(sbn: StatusBarNotification): Parsed? {
-        val app = Apps.of(sbn.packageName) ?: return null
-        val n = sbn.notification ?: return null
-        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
-        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) return null
-        if (n.category in SKIP_CATEGORIES) return null
+        lastReject = ""
+        val app = Apps.of(sbn.packageName) ?: run { lastReject = "unsupported app"; return null }
+        val n = sbn.notification ?: run { lastReject = "no notification"; return null }
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) { lastReject = "summary"; return null }
+        if (n.flags and Notification.FLAG_ONGOING_EVENT != 0) { lastReject = "ongoing"; return null }
+        if (n.category in SKIP_CATEGORIES) { lastReject = "category"; return null }
 
         val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
         val extras = n.extras
         val rawTitle = (style?.conversationTitle ?: extras.getCharSequence(Notification.EXTRA_TITLE))
-            ?.toString() ?: return null
+            ?.toString() ?: run { lastReject = "no title"; return null }
         val title = rawTitle.replace(countSuffix, "").trim()
-        if (title.isEmpty()) return null
+        if (title.isEmpty()) { lastReject = "no title"; return null }
 
         val chatId = sbn.packageName + "|" + (n.shortcutId ?: ("t:" + title))
         val out = ArrayList<ParsedMsg>()
@@ -75,10 +80,10 @@ object NotificationParser {
             }
         } else {
             val text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-            if (text.isEmpty() || junk.matches(text)) return null
+            if (text.isEmpty() || junk.matches(text)) { lastReject = "no text"; return null }
             out.add(ParsedMsg(title, text, sbn.postTime))
         }
-        if (out.isEmpty() && mineMsgs.isEmpty()) return null
+        if (out.isEmpty() && mineMsgs.isEmpty()) { lastReject = "no messages"; return null }
         return Parsed(
             chatId, title, style?.isGroupConversation == true,
             out.sortedBy { it.time }, findReply(n), mineMsgs, app,
