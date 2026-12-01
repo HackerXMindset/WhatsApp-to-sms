@@ -15,6 +15,7 @@ object Pipeline {
     fun handle(ctx: Context, sbn: StatusBarNotification) {
         Store.init(ctx)
         val p = NotificationParser.parse(sbn) ?: return
+        ReplyStore.sawOwnMessages(p.chatId, p.mine)
         val chat = Store.touchChat(p.chatId, p.title, p.isGroup, sbn.postTime)
 
         // Refresh the chat's reply action on every update, even when there is nothing new to send.

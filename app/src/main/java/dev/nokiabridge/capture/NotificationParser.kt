@@ -13,6 +13,7 @@ data class Parsed(
     val isGroup: Boolean,
     val messages: List<ParsedMsg>,
     val reply: Pair<NotificationCompat.Action, RemoteInput>? = null,
+    val mine: List<ParsedMsg> = emptyList(),
 )
 
 /** Turns a WhatsApp notification into a chat plus its (other people's) messages. */
@@ -54,6 +55,7 @@ object NotificationParser {
 
         val chatId = sbn.packageName + "|" + (n.shortcutId ?: ("t:" + title))
         val out = ArrayList<ParsedMsg>()
+        val mineMsgs = ArrayList<ParsedMsg>()
 
         if (style != null) {
             val me = style.user
@@ -62,10 +64,13 @@ object NotificationParser {
                 val p = m.person
                 val mine = p != null &&
                     ((p.key != null && p.key == me.key) || (p.name != null && p.name.toString() == myName))
-                if (mine) continue
                 val text = m.text?.toString()?.trim().orEmpty()
                 if (text.isEmpty() || junk.matches(text)) continue
                 val t = if (m.timestamp > 0) m.timestamp else sbn.postTime
+                if (mine) {
+                    mineMsgs.add(ParsedMsg("me", text, t))
+                    continue
+                }
                 out.add(ParsedMsg(p?.name?.toString() ?: title, text, t))
             }
         } else {
@@ -73,10 +78,10 @@ object NotificationParser {
             if (text.isEmpty() || junk.matches(text)) return null
             out.add(ParsedMsg(title, text, sbn.postTime))
         }
-        if (out.isEmpty()) return null
+        if (out.isEmpty() && mineMsgs.isEmpty()) return null
         return Parsed(
             chatId, title, style?.isGroupConversation == true,
-            out.sortedBy { it.time }, findReply(n),
+            out.sortedBy { it.time }, findReply(n), mineMsgs,
         )
     }
 }

@@ -22,3 +22,10 @@ Answer by texting this phone's number from the Nokia:
 A chat can be answered while its WhatsApp notification is still showing and inside the reply window.
 Opening or dismissing the chat on the phone ends it. Then Bridge texts back "open WhatsApp".
 Set a PIN to make Bridge ignore any text that does not start with it.
+
+## Reply confirmations
+After a reply Bridge waits up to 12 seconds for WhatsApp to react:
+- WhatsApp shows your text in the chat notification: `sent to Mama`
+- the chat notification just disappears: `probably sent to Mama`
+- nothing happens: `not sure it reached Mama, check WhatsApp`
+The Log tab records the same result.

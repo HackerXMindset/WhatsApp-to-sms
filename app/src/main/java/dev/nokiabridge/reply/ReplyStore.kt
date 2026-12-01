@@ -3,9 +3,14 @@ package dev.nokiabridge.reply
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
+import dev.nokiabridge.capture.ParsedMsg
 import dev.nokiabridge.core.Store
+import dev.nokiabridge.format.Gsm
+import dev.nokiabridge.send.Sender
 
 class ReplyHandle(
     val chatId: String,
@@ -98,6 +103,57 @@ object ReplyStore {
         if (replyTimes.size >= 30) return false
         replyTimes.add(now)
         return true
+    }
+
+    // ---- did WhatsApp really send it? Bridge can only know by watching for WhatsApp's reaction ----
+
+    private class Awaiting(
+        val text: String, val firedAt: Long, val title: String, val logId: Long,
+        val key: String, val ctx: Context,
+    )
+
+    private val awaiting = HashMap<String, Awaiting>()
+
+    @Synchronized
+    fun expectEcho(ctx: Context, h: ReplyHandle, text: String, logId: Long) {
+        val a = Awaiting(text, System.currentTimeMillis(), h.title, logId, h.key, ctx.applicationContext)
+        awaiting[h.chatId] = a
+        Handler(Looper.getMainLooper()).postDelayed({ finish(h.chatId, a, 0) }, 12_000L)
+    }
+
+    /** Strong sign: WhatsApp put our own text into the chat's notification. */
+    @Synchronized
+    fun sawOwnMessages(chatId: String, mine: List<ParsedMsg>) {
+        val a = awaiting[chatId] ?: return
+        if (mine.any { it.time >= a.firedAt - 3000 && it.text.trim() == a.text.trim() }) finish(chatId, a, 2)
+    }
+
+    /** Weak sign: the chat's notification vanished right after the reply. */
+    @Synchronized
+    fun sawRemoval(key: String) {
+        val e = awaiting.entries.firstOrNull { it.value.key == key } ?: return
+        finish(e.key, e.value, 1)
+    }
+
+    @Synchronized
+    private fun finish(chatId: String, a: Awaiting?, level: Int) {
+        if (a == null || awaiting[chatId] !== a) return // already settled
+        awaiting.remove(chatId)
+        val who = Gsm.clean(a.title)
+        when (level) {
+            2 -> {
+                Store.updateLog(a.logId, "reply confirmed: WhatsApp shows it")
+                if (Store.confirmReplies) Sender.notice(a.ctx, "sent to $who")
+            }
+            1 -> {
+                Store.updateLog(a.logId, "reply probably sent: WhatsApp cleared the chat")
+                if (Store.confirmReplies) Sender.notice(a.ctx, "probably sent to $who")
+            }
+            else -> {
+                Store.updateLog(a.logId, "no sign that WhatsApp sent it")
+                Sender.notice(a.ctx, "not sure it reached $who, check WhatsApp")
+            }
+        }
     }
 
     /** Types [text] into WhatsApp's reply box and presses send. True if WhatsApp accepted the intent. */
