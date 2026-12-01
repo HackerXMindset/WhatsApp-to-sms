@@ -3,6 +3,7 @@ package dev.nokiabridge.core
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableIntStateOf
+import dev.nokiabridge.capture.Apps
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -14,7 +15,10 @@ data class Chat(
     val enabled: Boolean,
     val block: String,
     val lastSeen: Long,
-)
+) {
+    /** Which messenger this chat belongs to (the id starts with the package name). */
+    val app: String get() = Apps.of(id.substringBefore('|')) ?: Apps.WHATSAPP
+}
 
 data class LogEntry(
     val id: Long,
@@ -119,6 +123,13 @@ object Store {
             sp.edit().putString("pin", v).apply()
             bump()
         }
+
+    fun appOn(app: String): Boolean = sp.getBoolean("app_$app", true)
+
+    fun setAppOn(app: String, on: Boolean) {
+        sp.edit().putBoolean("app_$app", on).apply()
+        bump()
+    }
 
     // ---- daily SMS counter (a failed send still counts) ----
 

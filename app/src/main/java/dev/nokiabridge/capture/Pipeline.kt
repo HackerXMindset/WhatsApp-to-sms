@@ -20,7 +20,7 @@ object Pipeline {
 
         // Refresh the chat's reply action on every update, even when there is nothing new to send.
         val reply = p.reply
-        if (chat.enabled && Store.replyEnabled && reply != null) {
+        if (chat.enabled && Store.appOn(p.app) && Store.replyEnabled && reply != null) {
             ReplyStore.put(chat.id, chat.title, reply.first, reply.second, sbn.key, sbn.postTime)
         }
 
@@ -30,7 +30,7 @@ object Pipeline {
         if (fresh.isEmpty()) return
         Store.setWatermark(p.chatId, fresh.maxOf { it.time })
 
-        if (!chat.enabled) return // switched off: nothing is logged or stored
+        if (!chat.enabled || !Store.appOn(p.app)) return // switched off: nothing is logged or stored
 
         val stop = when {
             Store.paused -> "paused"
@@ -64,6 +64,7 @@ object Pipeline {
             val label = if (!Store.replyEnabled) null else (ReplyStore.tagOf(chat.id)?.toString() ?: "-")
             val body = SmsFormatter.build(
                 chat, sender, kept, Store.shortenNames, if (Store.longMessages) 459 else 160, label,
+                if (p.app == Apps.TELEGRAM) "TG" else null,
             )
             val id = Store.addLog(chat.title, "sending", body)
             Sender.send(ctx, body, id)

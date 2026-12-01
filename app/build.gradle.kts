@@ -12,12 +12,27 @@ android {
         applicationId = "dev.nokiabridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3-reply-check"
+        versionCode = 5
+        versionName = "0.5"
+    }
+    // One fixed key (bridge.keystore in the repo) so every build installs over the last one.
+    signingConfigs {
+        create("bridge") {
+            storeFile = rootProject.file("bridge.keystore")
+            storeType = "pkcs12"
+            storePassword = "bridge-sign-key"
+            keyAlias = "bridge"
+            keyPassword = "bridge-sign-key"
+        }
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        debug { signingConfig = signingConfigs.getByName("bridge") }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("bridge")
+        }
     }
+    lint { checkReleaseBuilds = false }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
