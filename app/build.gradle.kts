@@ -12,8 +12,8 @@ android {
         applicationId = "dev.nokiabridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 8
+        versionName = "0.8"
     }
     // One fixed key (bridge.keystore in the repo) so every build installs over the last one.
     signingConfigs {

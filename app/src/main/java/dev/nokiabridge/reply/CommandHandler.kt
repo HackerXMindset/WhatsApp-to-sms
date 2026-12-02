@@ -4,10 +4,12 @@ import android.content.Context
 import dev.nokiabridge.core.Store
 import dev.nokiabridge.format.Gsm
 import dev.nokiabridge.send.Sender
+import dev.nokiabridge.shortcut.ShortcutRunner
 
 object CommandHandler {
     fun handle(ctx: Context, body: String) {
-        val cmd = CommandParser.parse(body, Store.pin, ReplyStore.liveTags()) ?: return
+        val codes = Store.shortcuts().map { it.code.lowercase() }.toSet()
+        val cmd = CommandParser.parse(body, Store.pin, ReplyStore.liveTags(), codes) ?: return
         val answer: String? = when (cmd) {
             is Cmd.Reply -> reply(ctx, cmd)
             Cmd.ListChats -> {
@@ -18,9 +20,15 @@ object CommandHandler {
             Cmd.Pause -> { Store.paused = true; "paused" }
             Cmd.Resume -> { Store.paused = false; "resumed" }
             Cmd.Help -> "r hi = reply to latest. r 2 hi = reply to chat 2. list, pause, resume."
+            is Cmd.Key -> key(ctx, cmd)
             Cmd.Unknown -> "unknown. send help"
         }
         if (answer != null) Sender.notice(ctx, answer)
+    }
+
+    private fun key(ctx: Context, c: Cmd.Key): String? {
+        val s = Store.shortcuts().firstOrNull { it.code.equals(c.code, true) } ?: return "unknown. send help"
+        return ShortcutRunner.run(ctx, s, c.rest)
     }
 
     /** Returns the SMS to send back, or null when all went well and confirmations are off. */
