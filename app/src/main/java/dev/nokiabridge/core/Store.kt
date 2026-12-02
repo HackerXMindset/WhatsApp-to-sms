@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.mutableIntStateOf
 import dev.nokiabridge.capture.Apps
+import dev.nokiabridge.shortcut.Shortcut
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -138,6 +139,54 @@ object Store {
 
     fun setAppOn(app: String, on: Boolean) {
         sp.edit().putBoolean("app_$app", on).apply()
+        bump()
+    }
+
+    // ---- key shortcuts (a code texted from the Nokia) ----
+
+    private val shortcutList: ArrayList<Shortcut> by lazy {
+        val l = ArrayList<Shortcut>()
+        val raw = sp.getString("shortcuts", null)
+        if (raw == null) {
+            l.add(Shortcut("find", Shortcut.FIND, "", ""))
+            l.add(Shortcut("bat", Shortcut.BATTERY, "", ""))
+            l.add(Shortcut("loc", Shortcut.LOCATION, "", ""))
+        } else {
+            try {
+                val a = JSONArray(raw)
+                for (i in 0 until a.length()) {
+                    val o = a.getJSONObject(i)
+                    l.add(Shortcut(o.getString("code"), o.getString("type"), o.optString("pkg"), o.optString("param")))
+                }
+            } catch (_: Exception) {
+            }
+        }
+        l
+    }
+
+    private fun saveShortcuts() {
+        val a = JSONArray()
+        shortcutList.forEach {
+            a.put(JSONObject().put("code", it.code).put("type", it.type).put("pkg", it.pkg).put("param", it.param))
+        }
+        sp.edit().putString("shortcuts", a.toString()).apply()
+    }
+
+    @Synchronized
+    fun shortcuts(): List<Shortcut> = shortcutList.toList()
+
+    @Synchronized
+    fun putShortcut(s: Shortcut) {
+        shortcutList.removeAll { it.code.equals(s.code, true) }
+        shortcutList.add(s)
+        saveShortcuts()
+        bump()
+    }
+
+    @Synchronized
+    fun removeShortcut(code: String) {
+        shortcutList.removeAll { it.code.equals(code, true) }
+        saveShortcuts()
         bump()
     }
 

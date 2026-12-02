@@ -3,6 +3,12 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.8
+- New Keys tab: text a code from the Nokia and Bridge runs its action.
+- Ready-made codes: `find` rings the phone loudly even on silent (text it again to stop), `bat` texts back the battery level, `loc` texts back the location.
+- Actions in an app you choose: control a music app (play, pause, next), press a button on an app's notification (Snooze, Mark as read), open an app, or send a signal to Tasker or MacroDroid.
+- Location needs location permission set to "all the time". Opening an app needs "Display over other apps".
+
 ## 0.7
 - New Setup row on Home: Bridge is listening. It is ticked only while Android has really connected Bridge to your notifications. Notification access can look switched on without that.
 - The Fix button next to it restarts the listener.

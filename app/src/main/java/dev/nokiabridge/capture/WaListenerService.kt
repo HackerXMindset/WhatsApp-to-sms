@@ -12,6 +12,12 @@ import dev.nokiabridge.reply.ReplyStore
 /** Android binds this by itself at boot and after updates once notification access is on. */
 class WaListenerService : NotificationListenerService() {
 
+    companion object {
+        /** The connected service, so shortcuts can read other apps' notifications. */
+        @Volatile
+        var instance: WaListenerService? = null
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
         try {
@@ -32,11 +38,13 @@ class WaListenerService : NotificationListenerService() {
     }
 
     override fun onListenerConnected() {
+        instance = this
         Store.setListener(true)
         Store.addLog("Bridge", "listening to notifications", "")
     }
 
     override fun onListenerDisconnected() {
+        instance = null
         Store.setListener(false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             requestRebind(ComponentName(this, WaListenerService::class.java))

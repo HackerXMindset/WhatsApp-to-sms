@@ -193,7 +193,7 @@ fun HomeScreen() {
 }
 
 @Composable
-private fun CheckRow(label: String, ok: Boolean, fix: () -> Unit) {
+internal fun CheckRow(label: String, ok: Boolean, fix: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(if (ok) "[x]" else "[ ]", fontWeight = FontWeight.Bold)
         Text(label, Modifier.weight(1f).padding(start = 12.dp))

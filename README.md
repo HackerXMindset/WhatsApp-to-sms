@@ -41,3 +41,8 @@ Every push to `main` builds a signed APK and publishes it on the repo's Releases
 To update the phone: open Releases, download `Bridge-<version>.apk`, install. It installs over the old copy and keeps your settings.
 The signing key is `bridge.keystore` in this repo. Keep the repo private: anyone with the key can build an app that Android treats as an update of Bridge.
 To ship a change: raise `versionCode` and `versionName` in `app/build.gradle.kts` and add a `## <versionName>` section to `CHANGELOG.md`.
+
+## Keys
+In the Keys tab, give a code an action. Text the code from the Nokia and Bridge runs it and texts back what happened.
+Ready-made: `find`, `bat`, `loc`. Add your own, for example `5` = play or pause Spotify.
+Anything after the code is passed along as text to Tasker or MacroDroid (broadcast action `dev.nokiabridge.KEY`, extras `code` and `text`).
