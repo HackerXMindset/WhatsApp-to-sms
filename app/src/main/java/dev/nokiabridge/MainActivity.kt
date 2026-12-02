@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import dev.nokiabridge.core.Store
 import dev.nokiabridge.ui.ChatsScreen
 import dev.nokiabridge.ui.HomeScreen
+import dev.nokiabridge.ui.KeysScreen
 import dev.nokiabridge.ui.Lcd
 import dev.nokiabridge.ui.LogScreen
 import dev.nokiabridge.ui.NokiaTheme
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
                     containerColor = Lcd.bg,
                     bottomBar = {
                         NavigationBar(containerColor = Lcd.panel) {
-                            listOf("Home", "Chats", "Log").forEachIndexed { i, label ->
+                            listOf("Home", "Chats", "Keys", "Log").forEachIndexed { i, label ->
                                 NavigationBarItem(
                                     selected = tab == i,
                                     onClick = { tab = i },
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
                         when (tab) {
                             0 -> HomeScreen()
                             1 -> ChatsScreen()
+                            2 -> KeysScreen()
                             else -> LogScreen()
                         }
                     }

@@ -6,12 +6,13 @@ sealed class Cmd {
     data object Pause : Cmd()
     data object Resume : Cmd()
     data object Help : Cmd()
+    data class Key(val code: String, val rest: String) : Cmd()
     data object Unknown : Cmd()
 }
 
 object CommandParser {
     /** Returns null when a PIN is set and missing or wrong: the SMS is ignored without any answer. */
-    fun parse(raw: String, pin: String, liveTags: Set<Int>): Cmd? {
+    fun parse(raw: String, pin: String, liveTags: Set<Int>, shortcutCodes: Set<String> = emptySet()): Cmd? {
         var s = raw.trim()
         if (pin.isNotBlank()) {
             if (!s.startsWith(pin) || (s.length > pin.length && !s[pin.length].isWhitespace())) return null
@@ -25,7 +26,7 @@ object CommandParser {
             "pause" -> Cmd.Pause
             "resume" -> Cmd.Resume
             "help" -> Cmd.Help
-            else -> Cmd.Unknown
+            else -> if (word in shortcutCodes) Cmd.Key(word, rest) else Cmd.Unknown
         }
     }
 

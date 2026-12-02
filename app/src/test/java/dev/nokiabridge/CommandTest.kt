@@ -45,6 +45,14 @@ class CommandTest {
     }
 
     @Test
+    fun knownCodeBecomesKeyCommand() {
+        assertEquals(Cmd.Key("5", "now"), CommandParser.parse("5 now", "", live, setOf("5")))
+        assertEquals(Cmd.Key("find", ""), CommandParser.parse("Find", "", live, setOf("find")))
+        assertEquals(Cmd.Unknown, CommandParser.parse("find", "", live))
+        assertEquals(Cmd.ListChats, CommandParser.parse("list", "", live, setOf("list")))
+    }
+
+    @Test
     fun numbersMatchOnLastNineDigits() {
         assertTrue(PhoneNumbers.same("+31612345678", "0612345678"))
         assertFalse(PhoneNumbers.same("+31612345678", "0612345679"))
