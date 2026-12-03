@@ -5,3 +5,7 @@
 build/
 /captures
 .DS_Store
+*.keystore
+*.jks
+*.p12
+bridge-signing-secrets.txt

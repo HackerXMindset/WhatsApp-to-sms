@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="128" height="128" role="img" aria-label="Bridge logo">
+  <rect width="108" height="108" rx="24" fill="#C3CF9A"/>
+  <g fill="#1F2814">
+    <path d="M24,50h60v6h-60z"/>
+    <path d="M22,40h6v26h-6z"/>
+    <path d="M80,40h6v26h-6z"/>
+    <path d="M36,32h6v6h-6z M51,32h6v6h-6z M66,32h6v6h-6z"/>
+  </g>
+  <g fill="none" stroke="#1F2814">
+    <path d="M28,57 Q54,94 80,57" stroke-width="5" stroke-linecap="round"/>
+    <path d="M41,56 L41,70 M54,56 L54,75 M67,56 L67,70" stroke-width="3.5"/>
+  </g>
+</svg>

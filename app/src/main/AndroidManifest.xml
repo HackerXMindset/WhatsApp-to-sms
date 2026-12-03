@@ -23,7 +23,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Bridge"
-        android:theme="@style/Theme.NokiaBridge">
+        android:theme="@style/Theme.Bridge">
 
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

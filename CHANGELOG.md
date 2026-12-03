@@ -3,9 +3,16 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.12
+- Bridge now says "keypad phone" everywhere instead of a brand name, and has its own app id.
+- New README with a download button, pictures and guides.
+- A link that always gives the newest version: `Bridge.apk` on the Releases page.
+- The signing key moved out of the repo into GitHub Secrets, so the repo can be public.
+- One-time step: uninstall the old Bridge before installing 0.12. The key and the app id changed, so Android treats this as a new app. Settings reset once; after this, updates install over each other.
+
 ## 0.11
 - New: a secret phrase that works from any number. In the Keys tab, give a shortcut a phrase (at least 8 characters). Text exactly that phrase from any phone and the action runs, for example `find` ringing your phone from a friend's phone.
-- The answer goes to the Nokia only, with the number the phrase came from. The sender gets nothing back, and texts that do not match are neither answered nor logged.
+- The answer goes to the keypad phone only, with the number the phrase came from. The sender gets nothing back, and texts that do not match are neither answered nor logged.
 
 ## 0.10
 - Find my phone is now as loud as the phone can make it: the alarm volume at maximum, plus an Extra loudness boost (loudest, +18 dB, by default; Off, +6 and +12 dB are also there), and it asks Android to use the phone's own speaker even if headphones or Bluetooth are connected.
@@ -18,7 +25,7 @@ When the version in `app/build.gradle.kts` changes, add a section here with the 
 - Home: an Autostart button for Xiaomi phones, so Android does not stop Bridge while it rings.
 
 ## 0.8
-- New Keys tab: text a code from the Nokia and Bridge runs its action.
+- New Keys tab: text a code from the keypad phone and Bridge runs its action.
 - Ready-made codes: `find` rings the phone loudly even on silent (text it again to stop), `bat` texts back the battery level, `loc` texts back the location.
 - Actions in an app you choose: control a music app (play, pause, next), press a button on an app's notification (Snooze, Mark as read), open an app, or send a signal to Tasker or MacroDroid.
 - Location needs location permission set to "all the time". Opening an app needs "Display over other apps".
@@ -33,12 +40,12 @@ When the version in `app/build.gradle.kts` changes, add a section here with the 
 - Errors inside Bridge now show up in the Log instead of vanishing.
 
 ## 0.5
-- Updates now install over the old copy. Bridge is signed with one fixed key that lives in this repo.
+- Updates now install over the old copy. Bridge is signed with one fixed key.
 - Every push builds a signed APK and publishes it on the Releases page with these notes.
 - One-time step: remove the old Bridge before installing 0.5, because the older copies were signed with a different key. Settings reset once; never again after this.
 
 ## 0.4
-- Telegram support: chats are forwarded to the Nokia and can be answered, same as WhatsApp.
+- Telegram support: chats are forwarded to the keypad phone and can be answered, same as WhatsApp.
 - Telegram messages are marked TG, for example `2 TG Anna: lunch?`.
 - WhatsApp and Telegram each have an on/off switch on the Home tab.
 
@@ -47,10 +54,10 @@ When the version in `app/build.gradle.kts` changes, add a section here with the 
 - The Log tab shows the same result for each reply.
 
 ## 0.2
-- Replying from the Nokia: forwarded SMS start with a chat number, answer with `r hello` or `r 2 hello`. Also `list`, `pause`, `resume`, `help`.
+- Replying from the keypad phone: forwarded SMS start with a chat number, answer with `r hello` or `r 2 hello`. Also `list`, `pause`, `resume`, `help`.
 - Optional PIN for commands, reply window setting.
 - New chats are on by default; switch off what you do not want.
 - The app is now called Bridge, with a logo.
 
 ## 0.1
-- First version: forwards chosen WhatsApp chats to the Nokia as SMS.
+- First version: forwards chosen WhatsApp chats to the keypad phone as SMS.

@@ -5,31 +5,34 @@ plugins {
 }
 
 android {
-    namespace = "dev.nokiabridge"
+    namespace = "io.github.hackerxmindset.bridge"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.nokiabridge"
+        applicationId = "io.github.hackerxmindset.bridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "0.11"
+        versionCode = 12
+        versionName = "0.12"
     }
-    // One fixed key (bridge.keystore in the repo) so every build installs over the last one.
+    // Releases are signed with a private key kept in GitHub Secrets, never in the repo.
+    // CI passes it in through these variables. Without them a local build uses the debug key.
+    val releaseKey = System.getenv("KEYSTORE_PATH")
     signingConfigs {
-        create("bridge") {
-            storeFile = rootProject.file("bridge.keystore")
-            storeType = "pkcs12"
-            storePassword = "bridge-sign-key"
-            keyAlias = "bridge"
-            keyPassword = "bridge-sign-key"
+        if (releaseKey != null) {
+            create("release") {
+                storeFile = file(releaseKey)
+                storeType = "pkcs12"
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
         }
     }
     buildTypes {
-        debug { signingConfig = signingConfigs.getByName("bridge") }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("bridge")
+            signingConfig = if (releaseKey != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     lint { checkReleaseBuilds = false }
