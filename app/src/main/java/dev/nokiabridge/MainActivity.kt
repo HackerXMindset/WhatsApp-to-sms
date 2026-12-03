@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import dev.nokiabridge.core.Store
+import dev.nokiabridge.shortcut.ShortcutRunner
 import dev.nokiabridge.ui.ChatsScreen
 import dev.nokiabridge.ui.HomeScreen
 import dev.nokiabridge.ui.KeysScreen
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
     // Coming back from the system settings screens re-checks the permissions.
     override fun onResume() {
         super.onResume()
+        ShortcutRunner.stopFind() // opening Bridge ends find-my-phone
         Store.bump()
     }
 }

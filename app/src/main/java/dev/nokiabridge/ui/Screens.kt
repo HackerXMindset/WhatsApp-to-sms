@@ -55,6 +55,7 @@ import dev.nokiabridge.core.Chat
 import dev.nokiabridge.core.LogEntry
 import dev.nokiabridge.core.Store
 import dev.nokiabridge.send.Sender
+import dev.nokiabridge.util.KeepAlive
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -117,6 +118,10 @@ fun HomeScreen() {
         }
         CheckRow("Battery set to unrestricted", batteryOn) {
             ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Autostart (Xiaomi). Android cannot check this, switch Bridge on once.", Modifier.weight(1f), fontSize = 14.sp)
+            Button(onClick = { KeepAlive.openAutostart(ctx) }) { Text("Open") }
         }
         Text(
             "If a switch is greyed out, open App info, tap the three dots and choose Allow restricted settings.",

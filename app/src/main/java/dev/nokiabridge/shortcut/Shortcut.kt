@@ -1,7 +1,13 @@
 package dev.nokiabridge.shortcut
 
 /** A code texted from the Nokia, and what Bridge does when it arrives. */
-data class Shortcut(val code: String, val type: String, val pkg: String, val param: String) {
+data class Shortcut(
+    val code: String, val type: String, val pkg: String, val param: String,
+    /** Optional key only the owner knows: the SMS must then read "<code> <key>". */
+    val secret: String = "",
+    /** Optional secret phrase: texted exactly like this from ANY number, it runs the action. */
+    val phrase: String = "",
+) {
     companion object {
         const val FIND = "find"
         const val BATTERY = "battery"
@@ -27,6 +33,34 @@ data class Shortcut(val code: String, val type: String, val pkg: String, val par
             OPEN -> "Open an app"
             else -> type
         }
+
+        /** Extra loudness for find my phone, in dB. The default is the strongest choice. */
+        const val DEFAULT_BOOST = 18
+
+        /**
+         * Find my phone keeps "<seconds>|<boost dB>|<sound uri>" in param. 0 seconds = until Bridge is opened.
+         * Older saved values "<seconds>|<sound uri>" are still understood.
+         */
+        fun findSeconds(param: String): Int = param.substringBefore('|').toIntOrNull() ?: 0
+
+        private fun afterSeconds(param: String) = param.substringAfter('|', "")
+
+        private fun hasBoost(rest: String) = rest.contains('|') && rest.substringBefore('|').toIntOrNull() != null
+
+        fun findBoost(param: String): Int {
+            val rest = afterSeconds(param)
+            return if (hasBoost(rest)) rest.substringBefore('|').toInt() else DEFAULT_BOOST
+        }
+
+        fun findSound(param: String): String {
+            val rest = afterSeconds(param)
+            return if (hasBoost(rest)) rest.substringAfter('|') else rest
+        }
+
+        fun findParam(seconds: Int, boostDb: Int, sound: String) = "$seconds|$boostDb|$sound"
+
+        /** Lowercase, trimmed, single spaces: what a phrase is compared by. */
+        fun normalizePhrase(s: String) = s.trim().lowercase().replace(Regex("\\s+"), " ")
 
         fun usesApp(type: String) = type in setOf(MEDIA, BUTTON, OPEN, BROADCAST)
         fun requiresApp(type: String) = type in setOf(MEDIA, BUTTON, OPEN)

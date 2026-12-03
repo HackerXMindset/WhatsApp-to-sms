@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,20 +46,49 @@ import androidx.compose.ui.unit.sp
 import dev.nokiabridge.core.Store
 import dev.nokiabridge.shortcut.Shortcut
 import dev.nokiabridge.shortcut.ShortcutRunner
+import dev.nokiabridge.util.KeepAlive
+
+private val FIND_DURATIONS = listOf(
+    0 to "Until I open Bridge", 60 to "1 minute", 300 to "5 minutes", 900 to "15 minutes", 3600 to "1 hour",
+)
+
+private val FIND_BOOSTS = listOf(0 to "Off", 6 to "+6 dB", 12 to "+12 dB", 18 to "+18 dB (loudest)")
 
 private fun describe(ctx: Context, s: Shortcut): String {
     val app = if (s.pkg.isNotEmpty()) ShortcutRunner.appName(ctx, s.pkg) else ""
-    return when (s.type) {
+    val base = when (s.type) {
         Shortcut.MEDIA -> "$app: ${s.param.ifEmpty { "toggle" }}"
         Shortcut.BUTTON -> "$app: press \"${s.param}\""
         Shortcut.OPEN -> "Open $app"
         Shortcut.BROADCAST -> "Signal for Tasker or MacroDroid" + if (app.isNotEmpty()) " ($app)" else ""
+        Shortcut.FIND -> {
+            val secs = Shortcut.findSeconds(s.param)
+            "Find my phone, rings " + if (secs == 0) "until you open Bridge" else "for ${secs / 60} min"
+        }
         else -> Shortcut.label(s.type)
+    }
+    return base + (if (s.secret.isNotEmpty()) " (key set)" else "") +
+        (if (s.phrase.isNotEmpty()) " (phrase set)" else "")
+}
+
+private fun soundName(ctx: Context, uri: String): String {
+    if (uri.isEmpty()) return "Default alarm sound"
+    val u = Uri.parse(uri)
+    return try {
+        ctx.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: RingtoneManager.getRingtone(ctx, u)?.getTitle(ctx) ?: "Chosen sound"
+    } catch (_: Exception) {
+        "Chosen sound"
     }
 }
 
-private fun openAppInfo(ctx: Context) {
-    ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+private fun ringtoneIntent(current: String) = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+    putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
+    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, false)
+    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Find my phone sound")
+    if (current.isNotEmpty()) putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(current))
 }
 
 @Composable
@@ -81,7 +112,7 @@ fun KeysScreen() {
     ) {
         Text("Keys", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text(
-            "Text a code from the Nokia and Bridge runs its action. Example: text find, or 5.",
+            "Text a code from the Nokia and Bridge runs its action. Example: text find, or 5. Tap a shortcut to change it.",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         list.forEach { s ->
@@ -94,11 +125,13 @@ fun KeysScreen() {
         Button(onClick = { adding = true }) { Text("Add shortcut") }
 
         if (list.any { it.type == Shortcut.LOCATION }) {
-            Text("Location needs permission, and \"Allow all the time\", because the text arrives while Bridge is in the background. In App info choose Permissions, Location.",
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Location needs permission, and \"Allow all the time\", because the text arrives while Bridge is in the background. In App info choose Permissions, Location.",
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             CheckRow("Location, all the time", fineOn && allTime) {
                 if (!fineOn) askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                else openAppInfo(ctx)
+                else KeepAlive.appInfo(ctx)
             }
         }
         if (list.any { it.type == Shortcut.OPEN }) {
@@ -117,11 +150,31 @@ fun KeysScreen() {
 private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
     val ctx = LocalContext.current
     var code by remember { mutableStateOf(initial?.code ?: "") }
+    var secret by remember { mutableStateOf(initial?.secret ?: "") }
+    var phrase by remember { mutableStateOf(initial?.phrase ?: "") }
     var type by remember { mutableStateOf(initial?.type ?: Shortcut.FIND) }
     var pkg by remember { mutableStateOf(initial?.pkg ?: "") }
     var param by remember { mutableStateOf(initial?.param ?: "") }
+    var sound by remember { mutableStateOf(Shortcut.findSound(initial?.param ?: "")) }
+    var seconds by remember { mutableStateOf(Shortcut.findSeconds(initial?.param ?: "")) }
+    var boost by remember { mutableStateOf(Shortcut.findBoost(initial?.param ?: "")) }
     var picking by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+
+    val pickRingtone = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        @Suppress("DEPRECATION")
+        val u = r.data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        if (u != null) sound = u.toString()
+    }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u ->
+        if (u != null) {
+            try {
+                ctx.contentResolver.takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+            }
+            sound = u.toString()
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDone,
@@ -133,7 +186,21 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                     onValueChange = { code = it.filter(Char::isLetterOrDigit).lowercase().take(12) },
                     label = { Text("Code you text") },
                     singleLine = true,
-                    enabled = initial == null,
+                )
+                OutlinedTextField(
+                    value = secret,
+                    onValueChange = { secret = it.filter(Char::isLetterOrDigit).take(12) },
+                    label = { Text("Secret key (optional)") },
+                    supportingText = { Text("Only you know it. Then text: ${code.ifEmpty { "code" }} yourkey") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = phrase,
+                    onValueChange = { phrase = it.filter { ch -> ch.isLetterOrDigit() || ch == ' ' }.take(60) },
+                    label = { Text("Phrase that works from any number (optional)") },
+                    supportingText = {
+                        Text("At least 8 characters. Text exactly this from any phone and the action runs. Anyone who knows it can run it, so keep it long and private.")
+                    },
                 )
                 Text("Action", fontWeight = FontWeight.Bold)
                 Shortcut.TYPES.forEach { t ->
@@ -144,6 +211,49 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                         RadioButton(selected = type == t, onClick = { type = t; param = "" })
                         Text(Shortcut.label(t), fontSize = 14.sp)
                     }
+                }
+                if (type == Shortcut.FIND) {
+                    Text("Sound: ${soundName(ctx, sound)}", fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { pickRingtone.launch(ringtoneIntent(sound)) }) { Text("Ringtone") }
+                        OutlinedButton(onClick = { pickFile.launch(arrayOf("audio/*")) }) { Text("File") }
+                        if (sound.isNotEmpty()) TextButton(onClick = { sound = "" }) { Text("Default") }
+                    }
+                    Text("How long it rings", fontWeight = FontWeight.Bold)
+                    FIND_DURATIONS.forEach { (secs, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { seconds = secs },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = seconds == secs, onClick = { seconds = secs })
+                            Text(label, fontSize = 14.sp)
+                        }
+                    }
+                    Text("Extra loudness", fontWeight = FontWeight.Bold)
+                    FIND_BOOSTS.forEach { (db, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { boost = db },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = boost == db, onClick = { boost = db })
+                            Text(label, fontSize = 14.sp)
+                        }
+                    }
+                    Text(
+                        "On top of the alarm volume, which Bridge sets to maximum, played on the phone's own speaker. Hold the phone away from your ear when you try it.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = {
+                        try {
+                            ShortcutRunner.ring(ctx, sound, 5, boost)
+                        } catch (_: Throwable) {
+                            error = "Could not play that sound"
+                        }
+                    }) { Text("Try it for 5 seconds") }
+                    Text(
+                        "It stops when you open Bridge, or when you send the same text again. Also switch Autostart on from the Home tab so Android does not stop Bridge while it rings.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (Shortcut.usesApp(type)) {
                     OutlinedButton(onClick = { picking = true }) {
@@ -173,10 +283,16 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
         confirmButton = {
             TextButton(onClick = {
                 val c = code.trim().lowercase()
+                val renamed = initial == null || !c.equals(initial.code, true)
                 error = when {
                     c.isEmpty() -> "Type a code"
+                    phrase.isNotBlank() && phrase.trim().length < 8 -> "The phrase needs at least 8 characters"
+                    phrase.isNotBlank() && Store.shortcuts().any {
+                        !it.code.equals(initial?.code ?: "", true) && it.phrase.isNotEmpty() &&
+                            Shortcut.normalizePhrase(it.phrase) == Shortcut.normalizePhrase(phrase)
+                    } -> "Another shortcut already uses that phrase"
                     c in Shortcut.RESERVED -> "That word is already a Bridge command"
-                    initial == null && Store.shortcuts().any { it.code.equals(c, true) } -> "That code is already used"
+                    renamed && Store.shortcuts().any { it.code.equals(c, true) } -> "That code is already used"
                     Shortcut.requiresApp(type) && pkg.isEmpty() -> "Choose an app"
                     type == Shortcut.BUTTON && param.isBlank() -> "Type the button's text"
                     else -> ""
@@ -185,9 +301,11 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                     val p = when (type) {
                         Shortcut.MEDIA -> param.ifEmpty { "toggle" }
                         Shortcut.BUTTON -> param.trim()
+                        Shortcut.FIND -> Shortcut.findParam(seconds, boost, sound)
                         else -> ""
                     }
-                    Store.putShortcut(Shortcut(c, type, if (Shortcut.usesApp(type)) pkg else "", p))
+                    if (initial != null && renamed) Store.removeShortcut(initial.code)
+                    Store.putShortcut(Shortcut(c, type, if (Shortcut.usesApp(type)) pkg else "", p, secret, phrase.trim()))
                     onDone()
                 }
             }) { Text("Save") }

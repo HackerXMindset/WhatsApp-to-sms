@@ -46,3 +46,13 @@ To ship a change: raise `versionCode` and `versionName` in `app/build.gradle.kts
 In the Keys tab, give a code an action. Text the code from the Nokia and Bridge runs it and texts back what happened.
 Ready-made: `find`, `bat`, `loc`. Add your own, for example `5` = play or pause Spotify.
 Anything after the code is passed along as text to Tasker or MacroDroid (broadcast action `dev.nokiabridge.KEY`, extras `code` and `text`).
+
+Find my phone: pick the sound and how long it rings (until you open Bridge, or a set time). Open the Autostart button on the Home tab once on Xiaomi phones.
+A shortcut can have a secret key: text `find 4821`. Without the key Bridge stays silent.
+
+Find my phone also has an Extra loudness setting (up to +18 dB, the default) and plays on the built-in speaker. Loud, distorted sound played for a long time can strain a small speaker.
+
+## Phrase from any number
+A shortcut can have a secret phrase. Text exactly that phrase from any phone and the action runs, even without the Nokia.
+Anyone who knows the phrase can run the action, and it sits in the SMS inbox of both phones, so use a long private one and change it if it leaks.
+Bridge texts the Nokia that it ran, and from which number.

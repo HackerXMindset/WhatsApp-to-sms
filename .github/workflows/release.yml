@@ -26,7 +26,7 @@ jobs:
         id: v
         run: |
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          awk -v v="$VERSION" '/^## /{p=($2==v); next} p' CHANGELOG.md > notes.md
+          awk -v v="$VERSION" '/^## /{p=(($2 "")==(v "")); next} p' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "No notes written for this version." > notes.md
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 

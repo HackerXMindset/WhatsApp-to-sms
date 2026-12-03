@@ -3,6 +3,20 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.11
+- New: a secret phrase that works from any number. In the Keys tab, give a shortcut a phrase (at least 8 characters). Text exactly that phrase from any phone and the action runs, for example `find` ringing your phone from a friend's phone.
+- The answer goes to the Nokia only, with the number the phrase came from. The sender gets nothing back, and texts that do not match are neither answered nor logged.
+
+## 0.10
+- Find my phone is now as loud as the phone can make it: the alarm volume at maximum, plus an Extra loudness boost (loudest, +18 dB, by default; Off, +6 and +12 dB are also there), and it asks Android to use the phone's own speaker even if headphones or Bluetooth are connected.
+- Phones that do not support the loudness effect play at normal strength.
+
+## 0.9
+- Find my phone: choose the sound (any ringtone, or an audio file on the phone) and how long it rings: until you open Bridge, or 1, 5 or 15 minutes, or 1 hour. A Try it button plays it for 5 seconds.
+- It rings until you open Bridge, or until you send the same text again.
+- Every shortcut can have a secret key only you know. The text must then read `find 4821`; a text without the key gets no answer. Any code can now be renamed, including the ready-made ones.
+- Home: an Autostart button for Xiaomi phones, so Android does not stop Bridge while it rings.
+
 ## 0.8
 - New Keys tab: text a code from the Nokia and Bridge runs its action.
 - Ready-made codes: `find` rings the phone loudly even on silent (text it again to stop), `bat` texts back the battery level, `loc` texts back the location.
