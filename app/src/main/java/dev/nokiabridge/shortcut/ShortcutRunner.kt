@@ -9,16 +9,20 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.net.Uri
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
-import android.media.Ringtone
+import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.audiofx.LoudnessEnhancer
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import dev.nokiabridge.capture.WaListenerService
@@ -33,7 +37,7 @@ object ShortcutRunner {
     fun run(ctx: Context, s: Shortcut, rest: String): String? {
         val answer: String? = try {
             when (s.type) {
-                Shortcut.FIND -> find(ctx, s.code)
+                Shortcut.FIND -> find(ctx, s)
                 Shortcut.BATTERY -> battery(ctx)
                 Shortcut.LOCATION -> { location(ctx); null }
                 Shortcut.MEDIA -> media(ctx, s)
@@ -57,38 +61,93 @@ object ShortcutRunner {
         pkg
     }
 
-    // ---- find my phone: alarm volume, works on silent; the same code again stops it ----
+    // ---- find my phone: alarm volume (works on silent), your sound, your length ----
 
-    private var ringtone: Ringtone? = null
+    private var player: MediaPlayer? = null
+    private var enhancer: LoudnessEnhancer? = null
+    private var stopper: Runnable? = null
+    private val handler = Handler(Looper.getMainLooper())
 
-    private fun find(ctx: Context, code: String): String {
-        ringtone?.let {
-            if (it.isPlaying) {
-                it.stop()
-                ringtone = null
-                return "stopped ringing"
-            }
+    fun isRinging() = player != null
+
+    /** Stops the ringing. Called when Bridge is opened, and when the same text arrives again. */
+    fun stopFind() {
+        stopper?.let { handler.removeCallbacks(it) }
+        stopper = null
+        try { enhancer?.release() } catch (_: Exception) { }
+        enhancer = null
+        player?.let {
+            try { it.stop() } catch (_: Exception) { }
+            it.release()
         }
-        val am = ctx.getSystemService(AudioManager::class.java)
+        player = null
+    }
+
+    /**
+     * [seconds] 0 = keep ringing until [stopFind]. [boostDb] is extra loudness on top of the maximum alarm volume.
+     * An unreadable sound falls back to the default alarm.
+     */
+    fun ring(ctx: Context, soundUri: String, seconds: Int, boostDb: Int) {
+        stopFind()
+        val app = ctx.applicationContext
+        val am = app.getSystemService(AudioManager::class.java)
         try {
             am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
         } catch (_: SecurityException) {
         }
-        val r = RingtoneManager.getRingtone(ctx, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-        r.audioAttributes = AudioAttributes.Builder()
+        val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
-        if (Build.VERSION.SDK_INT >= 28) r.isLooping = true
-        r.play()
-        ringtone = r
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (ringtone === r) {
-                r.stop()
-                ringtone = null
+        fun make(uri: Uri): MediaPlayer = MediaPlayer().apply {
+            setAudioAttributes(attrs)
+            setWakeMode(app, PowerManager.PARTIAL_WAKE_LOCK)
+            setDataSource(app, uri)
+            isLooping = true
+            prepare()
+        }
+        val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val mp = try {
+            make(if (soundUri.isNotEmpty()) Uri.parse(soundUri) else fallback)
+        } catch (t: Throwable) {
+            make(fallback)
+        }
+        mp.setVolume(1f, 1f)
+        // Ask Android to use the phone's own speaker, even if headphones or Bluetooth are connected.
+        if (Build.VERSION.SDK_INT >= 28) {
+            am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                ?.let { mp.setPreferredDevice(it) }
+        }
+        // Extra loudness beyond the maximum volume (like VLC's 200%). Phones that lack the effect play normally.
+        if (boostDb > 0) {
+            try {
+                val fx = LoudnessEnhancer(mp.audioSessionId)
+                fx.setTargetGain(boostDb * 100)
+                fx.setEnabled(true)
+                enhancer = fx
+            } catch (_: Throwable) {
+                enhancer = null
             }
-        }, 60_000L)
-        return "ringing for a minute. text $code again to stop"
+        }
+        mp.start()
+        player = mp
+        if (seconds > 0) {
+            val r = Runnable { stopFind() }
+            stopper = r
+            handler.postDelayed(r, seconds * 1000L)
+        }
+    }
+
+    private fun find(ctx: Context, s: Shortcut): String {
+        if (isRinging()) {
+            stopFind()
+            return "stopped ringing"
+        }
+        val secs = Shortcut.findSeconds(s.param)
+        ring(ctx, Shortcut.findSound(s.param), secs, Shortcut.findBoost(s.param))
+        val how = if (secs == 0) "until you open Bridge" else "for ${secs / 60} min"
+        return "ringing $how. send the same text again to stop"
     }
 
     // ---- battery ----

@@ -4,6 +4,7 @@ import android.content.Context
 import dev.nokiabridge.core.Store
 import dev.nokiabridge.format.Gsm
 import dev.nokiabridge.send.Sender
+import dev.nokiabridge.shortcut.Shortcut
 import dev.nokiabridge.shortcut.ShortcutRunner
 
 object CommandHandler {
@@ -26,9 +27,33 @@ object CommandHandler {
         if (answer != null) Sender.notice(ctx, answer)
     }
 
+    /**
+     * True when [body] is exactly the secret phrase of a shortcut. It then runs, whoever sent it.
+     * The answer goes to the Nokia only, with the sender's number, so a use of the phrase never goes unseen.
+     * Texts that do not match are not logged.
+     */
+    fun phrase(ctx: Context, body: String, from: String): Boolean {
+        val said = Shortcut.normalizePhrase(body)
+        val s = Store.shortcuts().firstOrNull {
+            it.phrase.isNotEmpty() && Shortcut.normalizePhrase(it.phrase) == said
+        } ?: return false
+        Store.addLog("Phrase ${s.code}", "from $from", "")
+        val answer = ShortcutRunner.run(ctx, s, "")
+        Sender.notice(ctx, (answer ?: "${s.code} started") + " (phrase from $from)")
+        return true
+    }
+
     private fun key(ctx: Context, c: Cmd.Key): String? {
         val s = Store.shortcuts().firstOrNull { it.code.equals(c.code, true) } ?: return "unknown. send help"
-        return ShortcutRunner.run(ctx, s, c.rest)
+        var rest = c.rest
+        if (s.secret.isNotEmpty()) {
+            if (!rest.substringBefore(' ').equals(s.secret, true)) {
+                Store.addLog("Key ${s.code}", "wrong key", "")
+                return null // no answer, so a stranger learns nothing
+            }
+            rest = rest.substringAfter(' ', "").trim()
+        }
+        return ShortcutRunner.run(ctx, s, rest)
     }
 
     /** Returns the SMS to send back, or null when all went well and confirmations are off. */

@@ -156,7 +156,7 @@ object Store {
                 val a = JSONArray(raw)
                 for (i in 0 until a.length()) {
                     val o = a.getJSONObject(i)
-                    l.add(Shortcut(o.getString("code"), o.getString("type"), o.optString("pkg"), o.optString("param")))
+                    l.add(Shortcut(o.getString("code"), o.getString("type"), o.optString("pkg"), o.optString("param"), o.optString("secret"), o.optString("phrase")))
                 }
             } catch (_: Exception) {
             }
@@ -167,7 +167,7 @@ object Store {
     private fun saveShortcuts() {
         val a = JSONArray()
         shortcutList.forEach {
-            a.put(JSONObject().put("code", it.code).put("type", it.type).put("pkg", it.pkg).put("param", it.param))
+            a.put(JSONObject().put("code", it.code).put("type", it.type).put("pkg", it.pkg).put("param", it.param).put("secret", it.secret).put("phrase", it.phrase))
         }
         sp.edit().putString("shortcuts", a.toString()).apply()
     }
