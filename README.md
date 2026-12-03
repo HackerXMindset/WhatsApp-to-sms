@@ -1,58 +1,175 @@
-# Bridge
+<p align="center">
+  <img src="docs/logo.svg" alt="Bridge logo" width="112">
+</p>
 
-Forwards your WhatsApp and Telegram chats to a keypad phone as SMS, and lets you answer from its keypad.
+<h1 align="center">Bridge</h1>
+
+<p align="center">
+  <b>Your WhatsApp and Telegram, on a keypad phone.</b><br>
+  Bridge turns your chats into plain text messages and lets you answer from the keypad.
+</p>
+
+<p align="center">
+  <a href="https://github.com/HackerXMindset/WhatsApp-to-sms/releases/latest/download/Bridge.apk"><img alt="Download Bridge.apk" src="https://img.shields.io/badge/Download-Bridge.apk-1F2814?style=for-the-badge&logo=android&logoColor=C3CF9A"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/HackerXMindset/WhatsApp-to-sms/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/HackerXMindset/WhatsApp-to-sms?style=flat-square&color=4D5E33&labelColor=1F2814"></a>
+  <a href="https://github.com/HackerXMindset/WhatsApp-to-sms/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/HackerXMindset/WhatsApp-to-sms/total?style=flat-square&color=4D5E33&labelColor=1F2814"></a>
+  <img alt="Android 8.0 and up" src="https://img.shields.io/badge/Android-8.0%2B-4D5E33?style=flat-square&labelColor=1F2814&logo=android&logoColor=white">
+  <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Compose-4D5E33?style=flat-square&labelColor=1F2814&logo=kotlin&logoColor=white">
+  <img alt="No internet permission" src="https://img.shields.io/badge/internet%20permission-none-4D5E33?style=flat-square&labelColor=1F2814">
+</p>
+
+<p align="center">
+  <a href="https://github.com/HackerXMindset/WhatsApp-to-sms/releases">All versions and what changed</a>
+</p>
+
+---
+
+## How it works
+
+<p align="center">
+  <img src="docs/flow.svg" alt="WhatsApp and Telegram messages go through Bridge on your Android as SMS to a keypad phone, and replies travel back the same way" width="760">
+</p>
+
+Bridge lives on your Android phone and reads the notifications of your chat apps. Each new message goes to the keypad phone as a short SMS. Text an answer back and Bridge sends it into the same chat.
+
+No accounts, no servers, no cloud. The app has no internet permission at all.
+
+## What you get
+
+| | |
+|---|---|
+| **Messages on the keypad phone** | Every chat is on by default. Switch off the ones you don't want, per chat or per app. Groups show who wrote: `Family/Anna V.: dinner at six?` |
+| **Answer from the keypad** | Text `r 2 on my way` and it goes to chat 2 (beta, see [Good to know](#good-to-know)) |
+| **Telegram too** | Telegram chats are marked `TG`, for example `2 TG Anna: lunch?` (beta) |
+| **Key shortcuts** | Text a code to ring your Android, get its battery level or its location, control a music app, press a button on an app's notification, or open an app |
+| **A secret key and a secret phrase** | Protect any shortcut with a key only you know. Or give it a phrase that works from any phone, even if your keypad phone is lost |
+| **Find my phone, as loud as it gets** | Pick the sound, how long it rings, and an extra loudness boost on top of full alarm volume |
+| **Nothing leaves your phone** | Everything runs on your Android. Only the SMS themselves travel, through your own SIM |
 
 ## Install
-1. Build the APK in Android Studio, or push to GitHub (Actions builds `app-debug.apk`).
-2. Home: enter the Nokia's number, then fix the three setup rows.
-3. Send test SMS.
+
+1. **[Download Bridge.apk](https://github.com/HackerXMindset/WhatsApp-to-sms/releases/latest/download/Bridge.apk)**, open it and allow installs from your browser or file manager.
+2. Open Bridge. On the **Home** tab enter the keypad phone's number, then tick the three setup rows: notification access, permission to send and read SMS, and battery set to unrestricted.
+3. Tap **Send test SMS**. The text should arrive on the keypad phone.
+4. Get a chat message. The chat appears under **Chats**, already on.
+
+> **Greyed-out switch?** On Android 13 and newer, open Bridge's App info, tap the three dots and choose *Allow restricted settings*. Then try again.
+>
+> **Xiaomi, Redmi or POCO?** Use the *Autostart* button on the Home tab and switch Bridge on, or Android may stop it in the background.
 
 ## Using it
-Every chat is on by default. Switch off the ones you do not want in the Chats tab.
-A forwarded SMS looks like `2 Mama: are you coming?`. The number is the chat's tag.
-A `-` instead of a number means that chat cannot be answered from the Nokia.
 
-Answer by texting this phone's number from the Nokia:
-- `r hello` answers the latest chat
-- `r 2 hello` answers chat 2
-- `list` shows the chats you can answer
-- `pause` / `resume` stop and start forwarding
-- `help`
+### What the keypad phone receives
 
-A chat can be answered while its WhatsApp notification is still showing and inside the reply window.
-Opening or dismissing the chat on the phone ends it. Then Bridge texts back "open WhatsApp".
-Set a PIN to make Bridge ignore any text that does not start with it.
+```
+2 Mama: are you coming?
+2 TG Anna: lunch?
+- Papa: call me
+```
 
-## Reply confirmations
-After a reply Bridge waits up to 12 seconds for WhatsApp to react:
-- WhatsApp shows your text in the chat notification: `sent to Mama`
-- the chat notification just disappears: `probably sent to Mama`
-- nothing happens: `not sure it reached Mama, check WhatsApp`
-The Log tab records the same result.
+The number is the chat's tag, used for answering. `TG` marks Telegram. A `-` means that chat can't be answered from the keypad phone.
 
-## Telegram
-Works the same way as WhatsApp, through Telegram's notifications. Telegram messages are marked `TG`, for example `2 TG Anna: lunch?`.
-Telegram (Play Store or telegram.org version), Telegram Beta and Telegram X are all recognised.
-Message previews must be on in Telegram's notification settings.
-Switch WhatsApp or Telegram off as a whole on the Home tab, or single chats in the Chats tab.
+### Commands
 
-## Releases and updates
-Every push to `main` builds a signed APK and publishes it on the repo's Releases page, with the notes from `CHANGELOG.md`.
-To update the phone: open Releases, download `Bridge-<version>.apk`, install. It installs over the old copy and keeps your settings.
-The signing key is `bridge.keystore` in this repo. Keep the repo private: anyone with the key can build an app that Android treats as an update of Bridge.
-To ship a change: raise `versionCode` and `versionName` in `app/build.gradle.kts` and add a `## <versionName>` section to `CHANGELOG.md`.
+Text these from the keypad phone to your Android's number:
 
-## Keys
-In the Keys tab, give a code an action. Text the code from the Nokia and Bridge runs it and texts back what happened.
-Ready-made: `find`, `bat`, `loc`. Add your own, for example `5` = play or pause Spotify.
-Anything after the code is passed along as text to Tasker or MacroDroid (broadcast action `dev.nokiabridge.KEY`, extras `code` and `text`).
+| Text | Does |
+|---|---|
+| `r hello` | Answers the latest chat |
+| `r 2 hello` | Answers chat 2 |
+| `list` | Shows the chats you can answer |
+| `pause` / `resume` | Stops and starts forwarding |
+| `help` | Lists the commands |
 
-Find my phone: pick the sound and how long it rings (until you open Bridge, or a set time). Open the Autostart button on the Home tab once on Xiaomi phones.
-A shortcut can have a secret key: text `find 4821`. Without the key Bridge stays silent.
+Bridge texts back `sent to Mama` when it sees the message go out, `probably sent` when the chat vanished from the notifications, or `not sure it reached Mama, check WhatsApp` when it saw nothing. Only texts from your keypad phone's number count, and you can add a PIN.
 
-Find my phone also has an Extra loudness setting (up to +18 dB, the default) and plays on the built-in speaker. Loud, distorted sound played for a long time can strain a small speaker.
+### Key shortcuts
 
-## Phrase from any number
-A shortcut can have a secret phrase. Text exactly that phrase from any phone and the action runs, even without the Nokia.
-Anyone who knows the phrase can run the action, and it sits in the SMS inbox of both phones, so use a long private one and change it if it leaks.
-Bridge texts the Nokia that it ran, and from which number.
+Open the **Keys** tab to give a code an action. Three are ready-made:
+
+| Code | Does |
+|---|---|
+| `find` | Rings your Android, even on silent. Text it again to stop |
+| `bat` | Texts back the battery level |
+| `loc` | Texts back where the phone is |
+
+Add your own, for example `5` to play or pause Spotify:
+
+- **Control a music app**: play, pause, next, previous
+- **Press a button on an app's notification**: Snooze, Mark as read, Skip
+- **Open an app**
+- **Signal for Tasker or MacroDroid**: Bridge broadcasts `io.github.hackerxmindset.bridge.KEY` with the extras `code` and `text`
+
+### Find my phone
+
+- Choose the sound: any ringtone, or an audio file on the phone
+- Choose how long it rings: until you open Bridge, or 1, 5 or 15 minutes, or 1 hour
+- Extra loudness up to +18 dB on top of the maximum alarm volume, played on the built-in speaker even if headphones are connected
+- A **secret key** per shortcut: the text must then read `find 4821`. Without the key Bridge stays silent
+- A **phrase that works from any number**: text exactly that phrase from any phone and the action runs. Bridge texts your keypad phone which number used it
+
+Anyone who knows a phrase can run its action, and the phrase sits in the SMS inbox of both phones. Use a long private one, and change it if it leaks.
+
+## Permissions
+
+| Permission | Why |
+|---|---|
+| Notification access | To read your chat notifications |
+| Send SMS | To text the keypad phone |
+| Receive SMS | To read your answers and commands |
+| Battery unrestricted, Autostart | So Android doesn't stop Bridge |
+| Location, all the time (optional) | Only for a `loc` shortcut |
+| Display over other apps (optional) | Only for an *Open an app* shortcut |
+| Wake lock | Keeps the phone awake while it rings |
+
+There is no internet permission. Bridge can't send your messages anywhere except by SMS.
+
+## Good to know
+
+- **Replying and Telegram are beta.** Replying uses each chat app's own reply button on the notification, so it only works while that notification is showing, inside the reply window (30 minutes by default). Opening or dismissing the chat on the Android ends it. You can't start a new chat, send photos or send voice notes this way.
+- Muted chats, and chats open on the screen, make no notification, so they aren't forwarded.
+- Message previews must be on in WhatsApp and Telegram, or there is nothing to read.
+- SMS are not encrypted. The *Shorten names* setting keeps full names out of them.
+- Normal SMS rates of your SIM apply. The *Most SMS per day* setting stops a busy group from running up a bill.
+- The Log tab keeps the text of the SMS that were sent. Clear it any time.
+
+## Updating
+
+Open the [Releases page](https://github.com/HackerXMindset/WhatsApp-to-sms/releases), download the newest `Bridge.apk` and install it. Every release is signed with the same key, so it installs over the old one and keeps your settings. The notes of each release say what changed.
+
+<details>
+<summary><b>Build it yourself</b></summary>
+
+<br>
+
+Open the folder in Android Studio and run it. A local build is signed with your own debug key.
+
+**Releases** are built by GitHub Actions on every push to `main`. To ship a change, raise `versionCode` and `versionName` in `app/build.gradle.kts` and add a `## <versionName>` section to `CHANGELOG.md`. That section becomes the release notes.
+
+**The signing key is never stored in the repo.** Create one and add it as four repository secrets (*Settings, Secrets and variables, Actions*):
+
+```
+keytool -genkeypair -keystore bridge.keystore -storetype PKCS12 -alias bridge \
+        -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 bridge.keystore
+```
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the output of the `base64` command |
+| `KEYSTORE_PASSWORD` | the password you chose |
+| `KEY_ALIAS` | `bridge` |
+| `KEY_PASSWORD` | the same password |
+
+Keep a backup of the keystore. If it is lost, every user has to uninstall Bridge once and install it again.
+
+</details>
+
+---
+
+<p align="center">
+  <a href="CHANGELOG.md">Changelog</a>
+</p>

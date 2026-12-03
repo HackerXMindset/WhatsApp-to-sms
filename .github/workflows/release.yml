@@ -28,17 +28,39 @@ jobs:
           VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           awk -v v="$VERSION" '/^## /{p=(($2 "")==(v "")); next} p' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "No notes written for this version." > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ---
+          **Install:** download `Bridge.apk` below, open it and allow installs from your browser or file manager. Every release is signed with the same key, so a new version installs over the old one and keeps your settings.
+          NOTES
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests
         run: gradle testDebugUnitTest --no-daemon
         continue-on-error: true
 
+      - name: Unpack the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The signing key is missing. Add the secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD under Settings > Secrets and variables > Actions. The README explains how."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/bridge.keystore"
+
       - name: Build the signed APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/bridge.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
 
-      - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk "Bridge-${{ steps.v.outputs.version }}.apk"
+      - name: Name the APKs
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "Bridge-${{ steps.v.outputs.version }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk Bridge.apk
 
       - name: Publish on the Releases page
         uses: softprops/action-gh-release@v2
@@ -46,5 +68,7 @@ jobs:
           tag_name: v${{ steps.v.outputs.version }}
           name: Bridge ${{ steps.v.outputs.version }}
           body_path: notes.md
-          files: Bridge-${{ steps.v.outputs.version }}.apk
+          files: |
+            Bridge-${{ steps.v.outputs.version }}.apk
+            Bridge.apk
           make_latest: true
