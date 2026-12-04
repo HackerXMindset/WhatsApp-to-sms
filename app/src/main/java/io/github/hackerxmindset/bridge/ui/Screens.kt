@@ -84,6 +84,7 @@ fun HomeScreen() {
     var cap by remember { mutableStateOf(Store.dailyCap.toString()) }
     var window by remember { mutableStateOf(Store.replyWindowMin.toString()) }
     var pin by remember { mutableStateOf(Store.pin) }
+    var showGuide by remember { mutableStateOf(Build.VERSION.SDK_INT >= 33 && !listenerOn && !Store.guideSeen) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -143,14 +144,17 @@ fun HomeScreen() {
             Button(onClick = { KeepAlive.openAutostart(ctx) }) { Text("Open") }
         }
         Text(
-            "If a switch is greyed out, open App info, tap the three dots and choose Allow restricted settings.",
+            "If a switch is greyed out, Android is blocking it because Bridge was installed from outside the Play Store. Allowing restricted settings once fixes it.",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = {
-            ctx.startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
-            )
-        }) { IconLabel(R.drawable.ic_open, "Open App info") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { showGuide = true }) { IconLabel(R.drawable.ic_touch, "Show me how") }
+            OutlinedButton(onClick = {
+                ctx.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                )
+            }) { IconLabel(R.drawable.ic_open, "App info") }
+        }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
         Heading(R.drawable.ic_sliders, "Settings")
@@ -218,6 +222,8 @@ fun HomeScreen() {
             IconLabel(R.drawable.ic_sms, "Send test SMS")
         }
     }
+
+    if (showGuide) RestrictedGuide(onClose = { showGuide = false; Store.guideSeen = true })
 }
 
 @Composable

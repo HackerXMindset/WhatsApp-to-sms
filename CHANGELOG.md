@@ -3,6 +3,10 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.14
+- A new animated guide for the greyed-out notification access switch ("Controlled by restricted setting"). It opens by itself the first time, and any time from the Show me how button on the Home tab. It adapts to your Android version, and mentions Xiaomi and Samsung where they differ.
+- Android 12 and older do not block the switch, so the guide shows one step there.
+
 ## 0.13
 - A new logo: two chat bubbles, a round one and a pixel one, talking. It is also in the app and in the README.
 - Find my phone can now ring until you enter a stop code in the app. Opening Bridge while it rings shows a popup that asks for the code. Three wrong tries lock it for 30 seconds, then longer. This replaces the "until I open Bridge" choice. A shortcut without a stop code still stops when Bridge is opened.
