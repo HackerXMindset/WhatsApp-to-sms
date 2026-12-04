@@ -1,13 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="128" height="128" role="img" aria-label="Bridge logo">
   <rect width="108" height="108" rx="24" fill="#C3CF9A"/>
-  <g fill="#1F2814">
-    <path d="M24,50h60v6h-60z"/>
-    <path d="M22,40h6v26h-6z"/>
-    <path d="M80,40h6v26h-6z"/>
-    <path d="M36,32h6v6h-6z M51,32h6v6h-6z M66,32h6v6h-6z"/>
-  </g>
-  <g fill="none" stroke="#1F2814">
-    <path d="M28,57 Q54,94 80,57" stroke-width="5" stroke-linecap="round"/>
-    <path d="M41,56 L41,70 M54,56 L54,75 M67,56 L67,70" stroke-width="3.5"/>
-  </g>
+  <path d="M36,26 H54 A14,14 0 0 1 68,40 V46 A14,14 0 0 1 54,60 H36 A14,14 0 0 1 22,46 V40 A14,14 0 0 1 36,26 Z" fill="#1F2814"/>
+  <path d="M30,56 L26,70 L42,59 Z" fill="#1F2814"/>
+  <path d="M36,40.2 A2.8,2.8 0 1 1 36,45.8 A2.8,2.8 0 1 1 36,40.2 Z M45,40.2 A2.8,2.8 0 1 1 45,45.8 A2.8,2.8 0 1 1 45,40.2 Z M54,40.2 A2.8,2.8 0 1 1 54,45.8 A2.8,2.8 0 1 1 54,40.2 Z" fill="#C3CF9A"/>
+  <path d="M48,48 H84 A4,4 0 0 1 88,52 V72 A4,4 0 0 1 84,76 H48 A4,4 0 0 1 44,72 V52 A4,4 0 0 1 48,48 Z" fill="#A9BA7C" stroke="#1F2814" stroke-width="3.5"/>
+  <path d="M78,74 L84,86 L66,76 Z" fill="#1F2814"/>
+  <path d="M53,59.5 h5 v5 h-5 z M63,59.5 h5 v5 h-5 z M73,59.5 h5 v5 h-5 z" fill="#1F2814"/>
 </svg>

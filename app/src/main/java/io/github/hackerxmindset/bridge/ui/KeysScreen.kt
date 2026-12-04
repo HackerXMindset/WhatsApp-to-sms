@@ -43,13 +43,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.hackerxmindset.bridge.R
 import io.github.hackerxmindset.bridge.core.Store
 import io.github.hackerxmindset.bridge.shortcut.Shortcut
 import io.github.hackerxmindset.bridge.shortcut.ShortcutRunner
 import io.github.hackerxmindset.bridge.util.KeepAlive
 
 private val FIND_DURATIONS = listOf(
-    0 to "Until I open Bridge", 60 to "1 minute", 300 to "5 minutes", 900 to "15 minutes", 3600 to "1 hour",
+    0 to "Until I enter the stop code in the app", 60 to "1 minute", 300 to "5 minutes", 900 to "15 minutes", 3600 to "1 hour",
 )
 
 private val FIND_BOOSTS = listOf(0 to "Off", 6 to "+6 dB", 12 to "+12 dB", 18 to "+18 dB (loudest)")
@@ -63,7 +64,11 @@ private fun describe(ctx: Context, s: Shortcut): String {
         Shortcut.BROADCAST -> "Signal for Tasker or MacroDroid" + if (app.isNotEmpty()) " ($app)" else ""
         Shortcut.FIND -> {
             val secs = Shortcut.findSeconds(s.param)
-            "Find my phone, rings " + if (secs == 0) "until you open Bridge" else "for ${secs / 60} min"
+            "Find my phone, rings " + when {
+                secs != 0 -> "for ${secs / 60} min"
+                s.stopCode.isEmpty() -> "until you open Bridge"
+                else -> "until you enter the stop code"
+            }
         }
         else -> Shortcut.label(s.type)
     }
@@ -110,32 +115,38 @@ fun KeysScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Keys", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        ScreenTitle(R.drawable.ic_key, "Keys")
         Text(
             "Text a code from the keypad phone and Bridge runs its action. Example: text find, or 5. Tap a shortcut to change it.",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         list.forEach { s ->
-            Column(Modifier.fillMaxWidth().clickable { editing = s }.padding(vertical = 8.dp)) {
-                Text(s.code, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(describe(ctx, s), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                Modifier.fillMaxWidth().clickable { editing = s }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Ico(typeIcon(s.type), size = 26.dp, gap = 14.dp)
+                Column {
+                    Text(s.code, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(describe(ctx, s), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
-        Button(onClick = { adding = true }) { Text("Add shortcut") }
+        Button(onClick = { adding = true }) { IconLabel(R.drawable.ic_plus, "Add shortcut") }
 
         if (list.any { it.type == Shortcut.LOCATION }) {
             Text(
                 "Location needs permission, and \"Allow all the time\", because the text arrives while Bridge is in the background. In App info choose Permissions, Location.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            CheckRow("Location, all the time", fineOn && allTime) {
+            CheckRow("Location, all the time", fineOn && allTime, R.drawable.ic_pin) {
                 if (!fineOn) askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 else KeepAlive.appInfo(ctx)
             }
         }
         if (list.any { it.type == Shortcut.OPEN }) {
-            CheckRow("Display over other apps (to open apps)", Settings.canDrawOverlays(ctx)) {
+            CheckRow("Display over other apps (to open apps)", Settings.canDrawOverlays(ctx), R.drawable.ic_open) {
                 ctx.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
             }
         }
@@ -152,6 +163,7 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
     var code by remember { mutableStateOf(initial?.code ?: "") }
     var secret by remember { mutableStateOf(initial?.secret ?: "") }
     var phrase by remember { mutableStateOf(initial?.phrase ?: "") }
+    var stopCode by remember { mutableStateOf(initial?.stopCode ?: "") }
     var type by remember { mutableStateOf(initial?.type ?: Shortcut.FIND) }
     var pkg by remember { mutableStateOf(initial?.pkg ?: "") }
     var param by remember { mutableStateOf(initial?.param ?: "") }
@@ -185,12 +197,14 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                     value = code,
                     onValueChange = { code = it.filter(Char::isLetterOrDigit).lowercase().take(12) },
                     label = { Text("Code you text") },
+                    leadingIcon = { Ico(R.drawable.ic_key) },
                     singleLine = true,
                 )
                 OutlinedTextField(
                     value = secret,
                     onValueChange = { secret = it.filter(Char::isLetterOrDigit).take(12) },
                     label = { Text("Secret key (optional)") },
+                    leadingIcon = { Ico(R.drawable.ic_lock) },
                     supportingText = { Text("Only you know it. Then text: ${code.ifEmpty { "code" }} yourkey") },
                     singleLine = true,
                 )
@@ -198,6 +212,7 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                     value = phrase,
                     onValueChange = { phrase = it.filter { ch -> ch.isLetterOrDigit() || ch == ' ' }.take(60) },
                     label = { Text("Phrase that works from any number (optional)") },
+                    leadingIcon = { Ico(R.drawable.ic_wave) },
                     supportingText = {
                         Text("At least 8 characters. Text exactly this from any phone and the action runs. Anyone who knows it can run it, so keep it long and private.")
                     },
@@ -209,11 +224,15 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = type == t, onClick = { type = t; param = "" })
+                        Ico(typeIcon(t), size = 20.dp, gap = 8.dp)
                         Text(Shortcut.label(t), fontSize = 14.sp)
                     }
                 }
                 if (type == Shortcut.FIND) {
-                    Text("Sound: ${soundName(ctx, sound)}", fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Ico(R.drawable.ic_music, size = 20.dp, gap = 8.dp)
+                        Text("Sound: ${soundName(ctx, sound)}", fontSize = 13.sp)
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { pickRingtone.launch(ringtoneIntent(sound)) }) { Text("Ringtone") }
                         OutlinedButton(onClick = { pickFile.launch(arrayOf("audio/*")) }) { Text("File") }
@@ -229,6 +248,16 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                             Text(label, fontSize = 14.sp)
                         }
                     }
+                    OutlinedTextField(
+                        value = stopCode,
+                        onValueChange = { stopCode = it.filter(Char::isLetterOrDigit).take(12) },
+                        label = { Text("Stop code (asked in the app)") },
+                        leadingIcon = { Ico(R.drawable.ic_lock) },
+                        supportingText = {
+                            Text("While it rings, opening Bridge shows a popup that asks for this code. Without one, opening Bridge stops the ringing.")
+                        },
+                        singleLine = true,
+                    )
                     Text("Extra loudness", fontWeight = FontWeight.Bold)
                     FIND_BOOSTS.forEach { (db, label) ->
                         Row(
@@ -245,13 +274,13 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                     )
                     OutlinedButton(onClick = {
                         try {
-                            ShortcutRunner.ring(ctx, sound, 5, boost)
+                            ShortcutRunner.ring(ctx, sound, 5, boost, "")
                         } catch (_: Throwable) {
                             error = "Could not play that sound"
                         }
-                    }) { Text("Try it for 5 seconds") }
+                    }) { IconLabel(R.drawable.ic_speaker, "Try it for 5 seconds") }
                     Text(
-                        "It stops when you open Bridge, or when you send the same text again. Also switch Autostart on from the Home tab so Android does not stop Bridge while it rings.",
+                        "You can also silence it by sending the same text again. Also switch Autostart on from the Home tab so Android does not stop Bridge while it rings.",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -284,6 +313,7 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
             TextButton(onClick = {
                 val c = code.trim().lowercase()
                 val renamed = initial == null || !c.equals(initial.code, true)
+                val isFind = type == Shortcut.FIND
                 error = when {
                     c.isEmpty() -> "Type a code"
                     phrase.isNotBlank() && phrase.trim().length < 8 -> "The phrase needs at least 8 characters"
@@ -293,6 +323,8 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                     } -> "Another shortcut already uses that phrase"
                     c in Shortcut.RESERVED -> "That word is already a Bridge command"
                     renamed && Store.shortcuts().any { it.code.equals(c, true) } -> "That code is already used"
+                    isFind && stopCode.isNotBlank() && stopCode.length < 4 -> "The stop code needs at least 4 characters"
+                    isFind && seconds == 0 && stopCode.isBlank() -> "Set a stop code, or pick a time"
                     Shortcut.requiresApp(type) && pkg.isEmpty() -> "Choose an app"
                     type == Shortcut.BUTTON && param.isBlank() -> "Type the button's text"
                     else -> ""
@@ -305,7 +337,12 @@ private fun ShortcutDialog(initial: Shortcut?, onDone: () -> Unit) {
                         else -> ""
                     }
                     if (initial != null && renamed) Store.removeShortcut(initial.code)
-                    Store.putShortcut(Shortcut(c, type, if (Shortcut.usesApp(type)) pkg else "", p, secret, phrase.trim()))
+                    Store.putShortcut(
+                        Shortcut(
+                            c, type, if (Shortcut.usesApp(type)) pkg else "", p, secret, phrase.trim(),
+                            if (isFind) stopCode else "",
+                        )
+                    )
                     onDone()
                 }
             }) { Text("Save") }
