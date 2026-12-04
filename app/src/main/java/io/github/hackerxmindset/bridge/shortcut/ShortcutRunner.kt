@@ -25,6 +25,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import androidx.compose.runtime.mutableStateOf
 import io.github.hackerxmindset.bridge.capture.WaListenerService
 import io.github.hackerxmindset.bridge.core.Store
 import io.github.hackerxmindset.bridge.send.Sender
@@ -70,6 +71,12 @@ object ShortcutRunner {
 
     fun isRinging() = player != null
 
+    /**
+     * Non-null while find my phone is ringing. The value is the stop code the app must ask for;
+     * an empty value means no code is set, and opening Bridge simply stops the ringing.
+     */
+    val ringing = mutableStateOf<String?>(null)
+
     /** Stops the ringing. Called when Bridge is opened, and when the same text arrives again. */
     fun stopFind() {
         stopper?.let { handler.removeCallbacks(it) }
@@ -81,13 +88,14 @@ object ShortcutRunner {
             it.release()
         }
         player = null
+        ringing.value = null
     }
 
     /**
      * [seconds] 0 = keep ringing until [stopFind]. [boostDb] is extra loudness on top of the maximum alarm volume.
      * An unreadable sound falls back to the default alarm.
      */
-    fun ring(ctx: Context, soundUri: String, seconds: Int, boostDb: Int) {
+    fun ring(ctx: Context, soundUri: String, seconds: Int, boostDb: Int, stopCode: String) {
         stopFind()
         val app = ctx.applicationContext
         val am = app.getSystemService(AudioManager::class.java)
@@ -132,6 +140,7 @@ object ShortcutRunner {
         }
         mp.start()
         player = mp
+        ringing.value = stopCode
         if (seconds > 0) {
             val r = Runnable { stopFind() }
             stopper = r
@@ -145,8 +154,10 @@ object ShortcutRunner {
             return "stopped ringing"
         }
         val secs = Shortcut.findSeconds(s.param)
-        ring(ctx, Shortcut.findSound(s.param), secs, Shortcut.findBoost(s.param))
-        val how = if (secs == 0) "until you open Bridge" else "for ${secs / 60} min"
+        ring(ctx, Shortcut.findSound(s.param), secs, Shortcut.findBoost(s.param), s.stopCode)
+        val how = if (secs != 0) "for ${secs / 60} min"
+            else if (s.stopCode.isEmpty()) "until you open Bridge"
+            else "until the stop code is entered in the app"
         return "ringing $how. send the same text again to stop"
     }
 

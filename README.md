@@ -46,7 +46,7 @@ No accounts, no servers, no cloud. The app has no internet permission at all.
 | **Telegram too** | Telegram chats are marked `TG`, for example `2 TG Anna: lunch?` (beta) |
 | **Key shortcuts** | Text a code to ring your Android, get its battery level or its location, control a music app, press a button on an app's notification, or open an app |
 | **A secret key and a secret phrase** | Protect any shortcut with a key only you know. Or give it a phrase that works from any phone, even if your keypad phone is lost |
-| **Find my phone, as loud as it gets** | Pick the sound, how long it rings, and an extra loudness boost on top of full alarm volume |
+| **Find my phone, as loud as it gets** | Pick the sound, how long it rings, an extra loudness boost on top of full alarm volume, and a stop code that only you know |
 | **Nothing leaves your phone** | Everything runs on your Android. Only the SMS themselves travel, through your own SIM |
 
 ## Install
@@ -106,7 +106,8 @@ Add your own, for example `5` to play or pause Spotify:
 ### Find my phone
 
 - Choose the sound: any ringtone, or an audio file on the phone
-- Choose how long it rings: until you open Bridge, or 1, 5 or 15 minutes, or 1 hour
+- Choose how long it rings: until you enter the stop code in the app, or 1, 5 or 15 minutes, or 1 hour
+- Set a **stop code**: while it rings, opening Bridge shows a popup that asks for it. Only the right code silences it, and three wrong tries lock the popup for a while
 - Extra loudness up to +18 dB on top of the maximum alarm volume, played on the built-in speaker even if headphones are connected
 - A **secret key** per shortcut: the text must then read `find 4821`. Without the key Bridge stays silent
 - A **phrase that works from any number**: text exactly that phrase from any phone and the action runs. Bridge texts your keypad phone which number used it

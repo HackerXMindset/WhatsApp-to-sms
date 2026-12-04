@@ -8,11 +8,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
-import android.service.notification.NotificationListenerService
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -44,11 +46,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
+import io.github.hackerxmindset.bridge.R
 import io.github.hackerxmindset.bridge.capture.Apps
 import io.github.hackerxmindset.bridge.capture.WaListenerService
 import io.github.hackerxmindset.bridge.core.Chat
@@ -85,41 +89,56 @@ fun HomeScreen() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Bridge", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo_mark), contentDescription = null, modifier = Modifier.size(44.dp))
+            Text("Bridge", Modifier.padding(start = 12.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        }
         // The one loud element: a little LCD showing what the bridge is doing.
         Box(Modifier.fillMaxWidth().background(Lcd.glass).border(3.dp, Lcd.ink).padding(16.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ico(
                     when {
-                        !ready -> "Setup needed"
-                        Store.paused -> "Paused"
-                        else -> "Forwarding on"
+                        !ready -> R.drawable.ic_alert
+                        Store.paused -> R.drawable.ic_pause
+                        else -> R.drawable.ic_wave
                     },
-                    fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    size = 36.dp, tint = Lcd.ink, gap = 14.dp,
                 )
-                Text(if (Store.keypadNumber.isBlank()) "No keypad phone number yet" else "To ${Store.keypadNumber}")
-                Text("Sent today ${Store.sentToday()} of ${Store.dailyCap}")
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        when {
+                            !ready -> "Setup needed"
+                            Store.paused -> "Paused"
+                            else -> "Forwarding on"
+                        },
+                        fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    )
+                    Text(if (Store.keypadNumber.isBlank()) "No keypad phone number yet" else "To ${Store.keypadNumber}")
+                    Text("Sent today ${Store.sentToday()} of ${Store.dailyCap}")
+                }
             }
         }
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Ico(R.drawable.ic_chat, gap = 12.dp)
             Text("Forward messages", Modifier.weight(1f), fontSize = 16.sp)
             Switch(checked = !Store.paused, onCheckedChange = { Store.paused = !it })
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Text("Setup", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        CheckRow("Notification access", listenerOn) {
+        Heading(R.drawable.ic_check, "Setup")
+        CheckRow("Notification access", listenerOn, R.drawable.ic_bell) {
             ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
         }
-        CheckRow("Bridge is listening", Store.listenerConnected) { restartListener(ctx) }
-        CheckRow("Permission to send and read SMS", smsOn) {
+        CheckRow("Bridge is listening", Store.listenerConnected, R.drawable.ic_wave) { restartListener(ctx) }
+        CheckRow("Permission to send and read SMS", smsOn, R.drawable.ic_sms) {
             askSms.launch(arrayOf(Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS))
         }
-        CheckRow("Battery set to unrestricted", batteryOn) {
+        CheckRow("Battery set to unrestricted", batteryOn, R.drawable.ic_battery) {
             ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Ico(R.drawable.ic_power, gap = 12.dp)
             Text("Autostart (Xiaomi). Android cannot check this, switch Bridge on once.", Modifier.weight(1f), fontSize = 14.sp)
             Button(onClick = { KeepAlive.openAutostart(ctx) }) { Text("Open") }
         }
@@ -131,14 +150,15 @@ fun HomeScreen() {
             ctx.startActivity(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
             )
-        }) { Text("Open App info") }
+        }) { IconLabel(R.drawable.ic_open, "Open App info") }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Text("Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Heading(R.drawable.ic_sliders, "Settings")
         OutlinedTextField(
             value = number,
             onValueChange = { number = it; Store.keypadNumber = it },
             label = { Text("Keypad phone number") },
+            leadingIcon = { Ico(R.drawable.ic_phone) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             modifier = Modifier.fillMaxWidth(),
@@ -150,28 +170,29 @@ fun HomeScreen() {
                 cap.toIntOrNull()?.let { n -> Store.dailyCap = n }
             },
             label = { Text("Most SMS per day") },
+            leadingIcon = { Ico(R.drawable.ic_sms) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
         )
-        ToggleRow("Shorten names (Anna V.)", Store.shortenNames) { Store.shortenNames = it }
-        ToggleRow("Allow long messages (up to 3 SMS)", Store.longMessages) { Store.longMessages = it }
+        ToggleRow("Shorten names (Anna V.)", R.drawable.ic_person, Store.shortenNames) { Store.shortenNames = it }
+        ToggleRow("Allow long messages (up to 3 SMS)", R.drawable.ic_log, Store.longMessages) { Store.longMessages = it }
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Text("Apps", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        ToggleRow("Forward WhatsApp", Store.appOn(Apps.WHATSAPP)) { Store.setAppOn(Apps.WHATSAPP, it) }
-        ToggleRow("Forward Telegram", Store.appOn(Apps.TELEGRAM)) { Store.setAppOn(Apps.TELEGRAM, it) }
+        Heading(R.drawable.ic_chat, "Apps")
+        ToggleRow("Forward WhatsApp", R.drawable.ic_chat, Store.appOn(Apps.WHATSAPP)) { Store.setAppOn(Apps.WHATSAPP, it) }
+        ToggleRow("Forward Telegram", R.drawable.ic_plane, Store.appOn(Apps.TELEGRAM)) { Store.setAppOn(Apps.TELEGRAM, it) }
         Text(
             "Telegram channels and bots can be noisy. Switch those chats off in the Chats tab.",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-        Text("Replying from the keypad phone", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Heading(R.drawable.ic_sms, "Replying from the keypad phone")
         Text(
             "Text this phone's number from the keypad phone: r hello (latest chat), r 2 hello (chat 2), list, pause, resume, help.",
             fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        ToggleRow("Reply from the keypad phone", Store.replyEnabled) { Store.replyEnabled = it }
-        ToggleRow("Confirm replies by SMS", Store.confirmReplies) { Store.confirmReplies = it }
+        ToggleRow("Reply from the keypad phone", R.drawable.ic_sms, Store.replyEnabled) { Store.replyEnabled = it }
+        ToggleRow("Confirm replies by SMS", R.drawable.ic_check, Store.confirmReplies) { Store.confirmReplies = it }
         OutlinedTextField(
             value = window,
             onValueChange = {
@@ -179,6 +200,7 @@ fun HomeScreen() {
                 window.toIntOrNull()?.let { n -> Store.replyWindowMin = n }
             },
             label = { Text("Reply window (minutes)") },
+            leadingIcon = { Ico(R.drawable.ic_clock) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
@@ -187,28 +209,30 @@ fun HomeScreen() {
             value = pin,
             onValueChange = { pin = it.filter(Char::isLetterOrDigit).take(8); Store.pin = pin },
             label = { Text("PIN (optional)") },
+            leadingIcon = { Ico(R.drawable.ic_lock) },
             supportingText = { Text("If set, start every command with it: 1234 r 2 hello") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         Button(onClick = { Toast.makeText(ctx, Sender.test(ctx), Toast.LENGTH_LONG).show() }) {
-            Text("Send test SMS")
+            IconLabel(R.drawable.ic_sms, "Send test SMS")
         }
     }
 }
 
 @Composable
-internal fun CheckRow(label: String, ok: Boolean, fix: () -> Unit) {
+internal fun CheckRow(label: String, ok: Boolean, icon: Int, fix: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (ok) "[x]" else "[ ]", fontWeight = FontWeight.Bold)
-        Text(label, Modifier.weight(1f).padding(start = 12.dp))
-        if (!ok) Button(onClick = fix) { Text("Fix") }
+        Ico(icon, gap = 12.dp)
+        Text(label, Modifier.weight(1f).padding(end = 12.dp))
+        if (ok) Ico(R.drawable.ic_check, size = 28.dp) else Button(onClick = fix) { Text("Fix") }
     }
 }
 
 @Composable
-private fun ToggleRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
+private fun ToggleRow(label: String, icon: Int, on: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Ico(icon, gap = 12.dp)
         Text(label, Modifier.weight(1f))
         Switch(checked = on, onCheckedChange = change)
     }
@@ -222,7 +246,7 @@ fun ChatsScreen() {
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Chats", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            ScreenTitle(R.drawable.ic_chat, "Chats")
             Text(
                 "Switch a chat on to forward its messages to the keypad phone.",
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -246,6 +270,7 @@ private fun ChatRow(c: Chat) {
     var block by remember(c.id) { mutableStateOf(c.block) }
     Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Ico(if (c.app == Apps.TELEGRAM) R.drawable.ic_plane else R.drawable.ic_chat, size = 26.dp, gap = 14.dp)
             Column(Modifier.weight(1f)) {
                 Text(c.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 Text(
@@ -279,7 +304,7 @@ fun LogScreen() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("Log", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            ScreenTitle(R.drawable.ic_log, "Log")
             TextButton(onClick = { Store.clearLog() }) { Text("Clear log") }
         }
         if (entries.isEmpty()) {
@@ -294,14 +319,28 @@ fun LogScreen() {
 @Composable
 private fun LogRow(e: LogEntry) {
     val whenText = Instant.ofEpochMilli(e.time).atZone(ZoneId.systemDefault()).format(timeFmt)
-    val bad = e.result.startsWith("failed")
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text("$whenText  ${e.chat}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(
-            e.result, fontSize = 13.sp,
-            color = if (bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    val bad = e.result.startsWith("failed") || e.result.startsWith("no sign") ||
+        e.result.startsWith("not sure") || e.result == "wrong key"
+    val good = e.result == "sent" || e.result == "ran" || e.result.startsWith("reply confirmed") ||
+        e.result.startsWith("reply probably")
+    val icon = when {
+        bad -> R.drawable.ic_alert
+        good -> R.drawable.ic_check
+        else -> R.drawable.ic_log
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.Top) {
+        Ico(
+            icon, size = 22.dp, gap = 12.dp,
+            tint = if (bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (e.text.isNotEmpty()) Text(e.text, fontSize = 12.sp)
+        Column {
+            Text("$whenText  ${e.chat}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(
+                e.result, fontSize = 13.sp,
+                color = if (bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (e.text.isNotEmpty()) Text(e.text, fontSize = 12.sp)
+        }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }

@@ -7,6 +7,8 @@ data class Shortcut(
     val secret: String = "",
     /** Optional secret phrase: texted exactly like this from ANY number, it runs the action. */
     val phrase: String = "",
+    /** Find my phone only: while it rings, opening Bridge asks for this code. Empty = opening Bridge stops it. */
+    val stopCode: String = "",
 ) {
     companion object {
         const val FIND = "find"

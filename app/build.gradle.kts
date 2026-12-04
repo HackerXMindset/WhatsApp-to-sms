@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.hackerxmindset.bridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 12
-        versionName = "0.12"
+        versionCode = 13
+        versionName = "0.13"
     }
     // Releases are signed with a private key kept in GitHub Secrets, never in the repo.
     // CI passes it in through these variables. Without them a local build uses the debug key.
