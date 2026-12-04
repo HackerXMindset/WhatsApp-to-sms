@@ -60,6 +60,17 @@ No accounts, no servers, no cloud. The app has no internet permission at all.
 >
 > **Xiaomi, Redmi or POCO?** Use the *Autostart* button on the Home tab and switch Bridge on, or Android may stop it in the background.
 
+## If a switch is greyed out
+
+From Android 13, an app installed from outside the Play Store can't be given notification access until you allow it once. The switch then says *Controlled by restricted setting*. Bridge shows an animated guide for this on the Home tab (**Show me how**). The steps:
+
+| Your Android | What to do |
+|---|---|
+| 12 or older | Nothing is blocked. Switch notification access on |
+| 13, 14, 15, 16 | Tap the greyed switch once. Then Settings, Apps, Bridge, the three dots, **Allow restricted settings**, **Allow**. Then switch notification access on |
+
+The three-dot menu can stay hidden until you have tapped the greyed switch once. Installing with `adb install` skips the check. Only allow restricted settings for apps you trust.
+
 ## Using it
 
 ### What the keypad phone receives

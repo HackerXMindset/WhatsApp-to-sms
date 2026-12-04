@@ -105,6 +105,14 @@ object Store {
             bump()
         }
 
+    /** The restricted-settings guide pops up by itself once; after that only on request. */
+    var guideSeen: Boolean
+        get() = sp.getBoolean("guideSeen", false)
+        set(v) {
+            sp.edit().putBoolean("guideSeen", v).apply()
+            bump()
+        }
+
     var replyEnabled: Boolean
         get() = sp.getBoolean("reply", true)
         set(v) {
