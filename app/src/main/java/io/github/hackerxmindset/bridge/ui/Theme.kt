@@ -1,58 +1,41 @@
 package io.github.hackerxmindset.bridge.ui
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 
-/** Palette taken from a feature-phone LCD: green-grey glass, dark ink. */
+/** Bridge's palette: warm paper, white cards, dark ink, and one soft LCD green. */
 object Lcd {
-    val bg = Color(0xFFC3CF9A)
-    val panel = Color(0xFFB3C088)
-    val glass = Color(0xFFA9BA7C)
+    val bg = Color(0xFFF6F5EF)      // paper
+    val panel = Color.White
+    val glass = Color(0xFFC3CF9A)   // the LCD green, used for the hero card
     val ink = Color(0xFF1F2814)
-    val dim = Color(0xFF4D5E33)
-    val error = Color(0xFF8B2E1F)
+    val dim = Color(0xFF5C6552)
+    val sub = Color(0xFF34402A)     // text on the green card
+    val tint = Color(0xFFE7ECD2)    // soft green behind icons
+    val line = Color(0xFFE3E1D4)
+    val ok = Color(0xFF2F6B2F)
+    val warn = Color(0xFF8A5A00)
+    val error = Color(0xFFA3361F)
+    val fieldBg = Color(0xFFE9E7DA)
 }
 
 private val scheme = lightColorScheme(
     primary = Lcd.ink, onPrimary = Lcd.bg,
-    secondary = Lcd.dim, onSecondary = Lcd.bg,
-    secondaryContainer = Lcd.glass, onSecondaryContainer = Lcd.ink,
+    secondary = Lcd.dim, onSecondary = Color.White,
+    secondaryContainer = Lcd.tint, onSecondaryContainer = Lcd.ink,
     background = Lcd.bg, onBackground = Lcd.ink,
     surface = Lcd.bg, onSurface = Lcd.ink,
-    surfaceVariant = Lcd.panel, onSurfaceVariant = Lcd.dim,
-    surfaceContainerLowest = Lcd.bg, surfaceContainerLow = Lcd.bg,
-    surfaceContainer = Lcd.panel, surfaceContainerHigh = Lcd.panel,
-    surfaceContainerHighest = Lcd.panel,
-    outline = Lcd.dim, outlineVariant = Color(0xFF8FA064),
-    error = Lcd.error, onError = Lcd.bg,
+    surfaceVariant = Lcd.fieldBg, onSurfaceVariant = Lcd.dim,
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Lcd.bg,
+    surfaceContainer = Color.White, surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Lcd.fieldBg,
+    outline = Color(0xFFA9A79A), outlineVariant = Lcd.line,
+    error = Lcd.error, onError = Color.White,
 )
-
-private fun mono(t: Typography): Typography {
-    val f = FontFamily.Monospace
-    return Typography(
-        displayLarge = t.displayLarge.copy(fontFamily = f),
-        displayMedium = t.displayMedium.copy(fontFamily = f),
-        displaySmall = t.displaySmall.copy(fontFamily = f),
-        headlineLarge = t.headlineLarge.copy(fontFamily = f),
-        headlineMedium = t.headlineMedium.copy(fontFamily = f),
-        headlineSmall = t.headlineSmall.copy(fontFamily = f),
-        titleLarge = t.titleLarge.copy(fontFamily = f),
-        titleMedium = t.titleMedium.copy(fontFamily = f),
-        titleSmall = t.titleSmall.copy(fontFamily = f),
-        bodyLarge = t.bodyLarge.copy(fontFamily = f),
-        bodyMedium = t.bodyMedium.copy(fontFamily = f),
-        bodySmall = t.bodySmall.copy(fontFamily = f),
-        labelLarge = t.labelLarge.copy(fontFamily = f),
-        labelMedium = t.labelMedium.copy(fontFamily = f),
-        labelSmall = t.labelSmall.copy(fontFamily = f),
-    )
-}
 
 @Composable
 fun BridgeTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = mono(Typography()), content = content)
+    MaterialTheme(colorScheme = scheme, content = content)
 }

@@ -52,17 +52,17 @@ No accounts, no servers, no cloud. The app has no internet permission at all.
 ## Install
 
 1. **[Download Bridge.apk](https://github.com/HackerXMindset/WhatsApp-to-sms/releases/latest/download/Bridge.apk)**, open it and allow installs from your browser or file manager.
-2. Open Bridge. On the **Home** tab enter the keypad phone's number, then tick the three setup rows: notification access, permission to send and read SMS, and battery set to unrestricted.
+2. Open Bridge. It walks you through setup one step at a time: the keypad phone's number, SMS permission, notification access, and keeping Bridge running.
 3. Tap **Send test SMS**. The text should arrive on the keypad phone.
 4. Get a chat message. The chat appears under **Chats**, already on.
 
 > **Greyed-out switch?** On Android 13 and newer, open Bridge's App info, tap the three dots and choose *Allow restricted settings*. Then try again.
 >
-> **Xiaomi, Redmi or POCO?** Use the *Autostart* button on the Home tab and switch Bridge on, or Android may stop it in the background.
+> **Xiaomi, Redmi or POCO?** Open *Settings*, *Setup and help*, tap *Autostart* and switch Bridge on, or Android may stop it in the background.
 
 ## If a switch is greyed out
 
-From Android 13, an app installed from outside the Play Store can't be given notification access until you allow it once. The switch then says *Controlled by restricted setting*. Bridge shows an animated guide for this on the Home tab (**Show me how**). The steps:
+From Android 13, an app installed from outside the Play Store can't be given notification access until you allow it once. The switch then says *Controlled by restricted setting*. Bridge shows an animated guide for this: in the notification step of the setup, or under *Settings*, *Setup and help*, **Show me how**. The steps:
 
 | Your Android | What to do |
 |---|---|

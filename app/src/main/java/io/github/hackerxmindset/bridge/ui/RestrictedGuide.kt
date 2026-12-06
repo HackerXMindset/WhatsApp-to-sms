@@ -77,14 +77,14 @@ fun RestrictedGuide(onClose: () -> Unit) {
 
     val steps = remember(sdk, screenName) {
         if (sdk < 33) {
-            listOf(GuideStep(TOGGLE_ON, "Switch it on", "Open $screenName and switch Bridge on. Then Bridge is listening should show a tick on the Home tab."))
+            listOf(GuideStep(TOGGLE_ON, "Switch it on", "Open $screenName and switch Bridge on. Bridge then shows a tick for notification access."))
         } else {
             listOf(
                 GuideStep(TOGGLE_GREYED, "Tap the greyed switch once", "Open $screenName and tap Bridge's switch. A message says the setting is restricted. This also makes the menu in the next step appear."),
                 GuideStep(APP_INFO, "Open Bridge's App info", "Settings, Apps, Bridge. Tap the three dots at the top right."),
                 GuideStep(MENU, "Choose Allow restricted settings", "It is in the three-dot menu."),
                 GuideStep(CONFIRM, "Tap Allow", "Confirm in the popup."),
-                GuideStep(TOGGLE_ON, "Switch it on", "Go back to $screenName and switch Bridge on. Then Bridge is listening should show a tick on the Home tab."),
+                GuideStep(TOGGLE_ON, "Switch it on", "Go back to $screenName and switch Bridge on. Bridge then shows a tick for notification access."),
             )
         }
     }
@@ -128,7 +128,7 @@ fun RestrictedGuide(onClose: () -> Unit) {
                         }
                     }
                 }
-                if (xiaomi) Text("Xiaomi, Redmi and POCO also need Autostart switched on. The button is on the Home tab.", fontSize = 12.sp)
+                if (xiaomi) Text("Xiaomi, Redmi and POCO also need Autostart switched on. It is under Settings, Setup and help.", fontSize = 12.sp)
                 if (samsung) Text("Samsung: if installing or the switch is refused, Auto Blocker may be on. It is under Settings, Security and privacy.", fontSize = 12.sp)
                 Text("Only do this for apps you trust: it switches off a safety check for this app.", fontSize = 12.sp)
             }
