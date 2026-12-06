@@ -2,9 +2,12 @@ package io.github.hackerxmindset.bridge
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -23,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -31,12 +36,13 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.hackerxmindset.bridge.core.Store
 import io.github.hackerxmindset.bridge.shortcut.ShortcutRunner
 import io.github.hackerxmindset.bridge.ui.BridgeTheme
+import io.github.hackerxmindset.bridge.ui.ActivityScreen
 import io.github.hackerxmindset.bridge.ui.ChatsScreen
 import io.github.hackerxmindset.bridge.ui.HomeScreen
 import io.github.hackerxmindset.bridge.ui.Ico
 import io.github.hackerxmindset.bridge.ui.KeysScreen
 import io.github.hackerxmindset.bridge.ui.Lcd
-import io.github.hackerxmindset.bridge.ui.LogScreen
+import io.github.hackerxmindset.bridge.ui.SettingsScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,33 +51,39 @@ class MainActivity : ComponentActivity() {
             BridgeTheme {
                 RingGate()
                 var tab by remember { mutableIntStateOf(0) }
+                var showActivity by remember { mutableStateOf(false) }
                 val tabs = listOf(
                     "Home" to R.drawable.ic_home,
                     "Chats" to R.drawable.ic_chat,
                     "Keys" to R.drawable.ic_key,
-                    "Log" to R.drawable.ic_log,
+                    "Settings" to R.drawable.ic_sliders,
                 )
-                Scaffold(
-                    containerColor = Lcd.bg,
-                    bottomBar = {
-                        NavigationBar(containerColor = Lcd.panel) {
-                            tabs.forEachIndexed { i, (label, icon) ->
-                                NavigationBarItem(
-                                    selected = tab == i,
-                                    onClick = { tab = i },
-                                    icon = { Ico(icon) },
-                                    label = { Text(label) },
-                                )
+                if (showActivity) {
+                    BackHandler { showActivity = false }
+                    Box(Modifier.fillMaxSize().background(Lcd.bg)) { ActivityScreen(onBack = { showActivity = false }) }
+                } else {
+                    Scaffold(
+                        containerColor = Lcd.bg,
+                        bottomBar = {
+                            NavigationBar(containerColor = Color.White) {
+                                tabs.forEachIndexed { i, (label, icon) ->
+                                    NavigationBarItem(
+                                        selected = tab == i,
+                                        onClick = { tab = i },
+                                        icon = { Ico(icon, size = 24.dp) },
+                                        label = { Text(label, fontWeight = if (tab == i) FontWeight.SemiBold else FontWeight.Medium) },
+                                    )
+                                }
                             }
-                        }
-                    },
-                ) { pad ->
-                    Box(Modifier.padding(pad)) {
-                        when (tab) {
-                            0 -> HomeScreen()
-                            1 -> ChatsScreen()
-                            2 -> KeysScreen()
-                            else -> LogScreen()
+                        },
+                    ) { pad ->
+                        Box(Modifier.padding(pad)) {
+                            when (tab) {
+                                0 -> HomeScreen(onSeeAll = { showActivity = true })
+                                1 -> ChatsScreen()
+                                2 -> KeysScreen()
+                                else -> SettingsScreen()
+                            }
                         }
                     }
                 }

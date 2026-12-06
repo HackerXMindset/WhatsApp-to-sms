@@ -3,6 +3,14 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.15
+- A calmer, simpler look. One clean sans-serif everywhere, warm paper background, white cards and the soft LCD green kept for the main card. Monospace is now only for codes and SMS text.
+- Home shows one thing: a big on/off card with a preview of what your keypad phone gets, two small counters and your latest messages.
+- First setup is one step at a time, with a progress bar. It comes back by itself if something stops working.
+- Settings has its own tab, in plain groups. The checks, fixes and test text moved to Settings, Setup and help.
+- The log is now Activity, behind See all on Home, grouped by day.
+- Chats can be filtered by app. Keys are cards, and the editor is a sheet that keeps the secret key and the phrase under More protection.
+
 ## 0.14
 - A new animated guide for the greyed-out notification access switch ("Controlled by restricted setting"). It opens by itself the first time, and any time from the Show me how button on the Home tab. It adapts to your Android version, and mentions Xiaomi and Samsung where they differ.
 - Android 12 and older do not block the switch, so the guide shows one step there.

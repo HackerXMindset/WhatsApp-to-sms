@@ -1,15 +1,12 @@
 package io.github.hackerxmindset.bridge.ui
 
 import android.Manifest
-import android.content.ComponentName
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.service.notification.NotificationListenerService
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,8 +51,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
 import io.github.hackerxmindset.bridge.R
 import io.github.hackerxmindset.bridge.capture.Apps
-import io.github.hackerxmindset.bridge.capture.WaListenerService
-import io.github.hackerxmindset.bridge.core.Chat
 import io.github.hackerxmindset.bridge.core.LogEntry
 import io.github.hackerxmindset.bridge.core.Store
 import io.github.hackerxmindset.bridge.send.Sender
@@ -245,62 +240,6 @@ private fun ToggleRow(label: String, icon: Int, on: Boolean, change: (Boolean) -
 }
 
 @Composable
-fun ChatsScreen() {
-    Store.version.intValue
-    val chats = Store.chats()
-        .sortedWith(compareByDescending<Chat> { it.enabled }.thenByDescending { it.lastSeen })
-
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            ScreenTitle(R.drawable.ic_chat, "Chats")
-            Text(
-                "Switch a chat on to forward its messages to the keypad phone.",
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (chats.isEmpty()) {
-            Text(
-                "No chats yet. A chat shows up here the first time it sends you a WhatsApp or Telegram message while notification access is on.",
-                Modifier.padding(16.dp),
-            )
-        }
-        LazyColumn {
-            items(chats, key = { it.id }) { ChatRow(it) }
-        }
-    }
-}
-
-@Composable
-private fun ChatRow(c: Chat) {
-    var open by remember { mutableStateOf(false) }
-    var block by remember(c.id) { mutableStateOf(c.block) }
-    Column(Modifier.fillMaxWidth().clickable { open = !open }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Ico(if (c.app == Apps.TELEGRAM) R.drawable.ic_plane else R.drawable.ic_chat, size = 26.dp, gap = 14.dp)
-            Column(Modifier.weight(1f)) {
-                Text(c.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(
-                    "${c.app} " + (if (c.isGroup) "group" else "chat") +
-                        (if (c.block.isNotBlank()) ", blocks: ${c.block}" else ""),
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(checked = c.enabled, onCheckedChange = { Store.setEnabled(c.id, it) })
-        }
-        if (open) {
-            OutlinedTextField(
-                value = block,
-                onValueChange = { block = it; Store.setBlock(c.id, it) },
-                label = { Text("Don't forward messages containing") },
-                supportingText = { Text("Words separated by commas") },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            )
-        }
-    }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-@Composable
 fun LogScreen() {
     Store.version.intValue
     val entries = Store.log()
@@ -349,14 +288,4 @@ private fun LogRow(e: LogEntry) {
         }
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-}
-
-/** Switching the service off and on makes Android bind it again; some phones need that after an install. */
-private fun restartListener(ctx: Context) {
-    val cn = ComponentName(ctx, WaListenerService::class.java)
-    val pm = ctx.packageManager
-    pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
-    pm.setComponentEnabledSetting(cn, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) NotificationListenerService.requestRebind(cn)
-    Toast.makeText(ctx, "Restarting the listener. If it stays off, switch Notification access off and on.", Toast.LENGTH_LONG).show()
 }

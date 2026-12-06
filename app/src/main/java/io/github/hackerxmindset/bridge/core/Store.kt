@@ -113,6 +113,14 @@ object Store {
             bump()
         }
 
+    /** Set once the person has sent the test message or skipped it. */
+    var setupFinished: Boolean
+        get() = sp.getBoolean("setupDone", false)
+        set(v) {
+            sp.edit().putBoolean("setupDone", v).apply()
+            bump()
+        }
+
     var replyEnabled: Boolean
         get() = sp.getBoolean("reply", true)
         set(v) {
