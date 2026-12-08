@@ -53,6 +53,20 @@ object Sender {
         send(ctx, body, Store.addLog("Bridge", "sending", body))
     }
 
+    /** A call alert for the keypad phone. It counts in the daily cap and stops while forwarding is paused. */
+    fun call(ctx: Context, who: String, body: String) {
+        if (Store.keypadNumber.isBlank()) return
+        if (Store.paused) {
+            Store.addLog("Call: $who", "paused", "")
+            return
+        }
+        if (!Store.tryConsume()) {
+            Store.addLog("Call: $who", "daily cap reached", "")
+            return
+        }
+        send(ctx, body, Store.addLog("Call: $who", "sending", body))
+    }
+
     /** Test button: bypasses the whitelist and the daily cap. */
     fun test(ctx: Context): String {
         if (Store.keypadNumber.isBlank()) return "Enter the keypad phone number first"

@@ -213,6 +213,7 @@ fun ActivityRow(e: LogEntry) {
         CircleIcon(
             when {
                 bad -> R.drawable.ic_alert
+                e.chat.startsWith("Call:") -> R.drawable.ic_phone
                 good -> R.drawable.ic_check
                 else -> R.drawable.ic_log
             },
