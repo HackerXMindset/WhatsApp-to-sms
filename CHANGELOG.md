@@ -3,6 +3,11 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.16
+- New: call alerts. Bridge texts the keypad phone who called and when, for example `Missed call: Mama, 14:32`. A second switch also tells you the moment a call starts ringing.
+- They live under Settings, Calls. Unknown callers show as their number, calls you decline yourself are not reported, and the alerts count in the daily SMS limit.
+- Calls appear in Activity with a phone icon.
+
 ## 0.15
 - A calmer, simpler look. One clean sans-serif everywhere, warm paper background, white cards and the soft LCD green kept for the main card. Monospace is now only for codes and SMS text.
 - Home shows one thing: a big on/off card with a preview of what your keypad phone gets, two small counters and your latest messages.

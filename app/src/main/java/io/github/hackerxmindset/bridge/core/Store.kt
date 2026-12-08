@@ -121,6 +121,22 @@ object Store {
             bump()
         }
 
+    /** Text the keypad phone when a call was missed. Needs the call permissions. */
+    var callMissed: Boolean
+        get() = sp.getBoolean("callMissed", true)
+        set(v) {
+            sp.edit().putBoolean("callMissed", v).apply()
+            bump()
+        }
+
+    /** Text the keypad phone as soon as a call starts ringing. */
+    var callRing: Boolean
+        get() = sp.getBoolean("callRing", false)
+        set(v) {
+            sp.edit().putBoolean("callRing", v).apply()
+            bump()
+        }
+
     var replyEnabled: Boolean
         get() = sp.getBoolean("reply", true)
         set(v) {

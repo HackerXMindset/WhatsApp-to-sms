@@ -41,7 +41,15 @@ import io.github.hackerxmindset.bridge.util.KeepAlive
 
 @Composable
 fun SettingsScreen() {
+    val ctx = LocalContext.current
     Store.version.intValue
+    val callPermissions = arrayOf(
+        Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS,
+    )
+    val callPerms = callPermissions.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    val askCalls = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        Store.bump()
+    }
     var edit by remember { mutableStateOf("") }
     var apps by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
@@ -74,6 +82,29 @@ fun SettingsScreen() {
                 { SwitchRow("Confirm replies", Store.confirmReplies) { Store.confirmReplies = it } },
                 { SettingRow("Reply window", "${Store.replyWindowMin} min", onClick = { edit = "window" }) },
                 { SettingRow("Safety PIN", if (Store.pin.isEmpty()) "Not set" else "Set", onClick = { edit = "pin" }) },
+            ),
+        )
+        SettingGroup(
+            "Calls",
+            listOf<@Composable () -> Unit>(
+                {
+                    SwitchRow("Tell me about missed calls", Store.callMissed) {
+                        Store.callMissed = it
+                        if (it && !callPerms) askCalls.launch(callPermissions)
+                    }
+                },
+                {
+                    SwitchRow("Tell me when someone calls", Store.callRing) {
+                        Store.callRing = it
+                        if (it && !callPerms) askCalls.launch(callPermissions)
+                    }
+                },
+                {
+                    SettingRow(
+                        "Call permissions", if (callPerms) "Allowed" else "Needed",
+                        onClick = { if (callPerms) KeepAlive.appInfo(ctx) else askCalls.launch(callPermissions) },
+                    )
+                },
             ),
         )
         SettingGroup(

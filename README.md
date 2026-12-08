@@ -43,6 +43,7 @@ No accounts, no servers, no cloud. The app has no internet permission at all.
 |---|---|
 | **Messages on the keypad phone** | Every chat is on by default. Switch off the ones you don't want, per chat or per app. Groups show who wrote: `Family/Anna V.: dinner at six?` |
 | **Answer from the keypad** | Text `r 2 on my way` and it goes to chat 2 (beta, see [Good to know](#good-to-know)) |
+| **Call alerts** | Bridge texts you who called and when: `Missed call: Mama, 14:32`. Optionally also the moment it starts ringing: `Calling: Mama, 14:32` |
 | **Telegram too** | Telegram chats are marked `TG`, for example `2 TG Anna: lunch?` (beta) |
 | **Key shortcuts** | Text a code to ring your Android, get its battery level or its location, control a music app, press a button on an app's notification, or open an app |
 | **A secret key and a secret phrase** | Protect any shortcut with a key only you know. Or give it a phrase that works from any phone, even if your keypad phone is lost |
@@ -125,6 +126,10 @@ Add your own, for example `5` to play or pause Spotify:
 
 Anyone who knows a phrase can run its action, and the phrase sits in the SMS inbox of both phones. Use a long private one, and change it if it leaks.
 
+## Call alerts
+
+Under *Settings*, *Calls*, switch on **Tell me about missed calls** and Bridge texts the keypad phone with the caller's name and the time. **Tell me when someone calls** does the same the moment the phone starts ringing. A call you decline yourself is not reported. Unknown callers show as their number. Call alerts count in the daily SMS limit and stop while forwarding is paused. Android asks for phone, call log and contacts permissions the first time.
+
 ## Permissions
 
 | Permission | Why |
@@ -135,6 +140,7 @@ Anyone who knows a phrase can run its action, and the phrase sits in the SMS inb
 | Battery unrestricted, Autostart | So Android doesn't stop Bridge |
 | Location, all the time (optional) | Only for a `loc` shortcut |
 | Display over other apps (optional) | Only for an *Open an app* shortcut |
+| Phone, call log and contacts (optional) | Only for call alerts: to see that a call came in, who called, and their name |
 | Wake lock | Keeps the phone awake while it rings |
 
 There is no internet permission. Bridge can't send your messages anywhere except by SMS.
