@@ -176,7 +176,7 @@ fun SettingRow(label: String, value: String? = null, onClick: (() -> Unit)? = nu
 
 @Composable
 fun SwitchRow(label: String, on: Boolean, change: (Boolean) -> Unit) {
-    SettingRow(label, onClick = { change(!on) }, trailing = { Switch(checked = on, onCheckedChange = change) })
+    SettingRow(label, onClick = { change(!on) }, trailing = { BridgeSwitch(on, change) })
 }
 
 /** A small popup with one text field. */

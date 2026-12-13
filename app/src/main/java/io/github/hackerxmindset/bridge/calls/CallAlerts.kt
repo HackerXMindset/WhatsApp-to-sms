@@ -101,6 +101,7 @@ object CallAlerts {
         }
         val clock = Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
         Sender.call(ctx, who, Gsm.clean("$what: $who, $clock").take(160))
+        if (what == "Missed call") CallReminder.schedule(ctx, who, number, time)
     }
 
     /** The contact's name for a number, if the phone has permission to look it up. */
