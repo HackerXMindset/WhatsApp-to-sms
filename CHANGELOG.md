@@ -3,6 +3,14 @@
 Newest first. Each `## version` section becomes the notes of that release.
 When the version in `app/build.gradle.kts` changes, add a section here with the same number.
 
+## 0.18
+- New in Settings, one group for WhatsApp and one for Telegram. Each has Forward chats (the whole app on or off) and **New chats start on**. Turn the second one off and a chat that messages you for the first time waits in Chats, switched off, until you switch it on. Chats you already have are not touched.
+- Every switch now slides and changes colour visibly, with a light tap you can feel. On Home the card fades to a quiet grey-green while forwarding is paused.
+- A chat no longer jumps to another place in the list the moment you switch it. Rows glide when the list does change.
+
+## 0.17
+- Missed calls can now be repeated. Under Settings, Calls, set Remind me again to a number of minutes. If the call log shows you have not called back by then, Bridge texts once more: `Reminder: missed call from Mama at 14:32`. It is off until you set a number.
+
 ## 0.16
 - New: call alerts. Bridge texts the keypad phone who called and when, for example `Missed call: Mama, 14:32`. A second switch also tells you the moment a call starts ringing.
 - They live under Settings, Calls. Unknown callers show as their number, calls you decline yourself are not reported, and the alerts count in the daily SMS limit.

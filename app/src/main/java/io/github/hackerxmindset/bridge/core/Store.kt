@@ -137,6 +137,14 @@ object Store {
             bump()
         }
 
+    /** Minutes after a missed call before a second text, if they have not called back. 0 = off. */
+    var callRemindMin: Int
+        get() = sp.getInt("callRemind", 0)
+        set(v) {
+            sp.edit().putInt("callRemind", v.coerceIn(0, 1440)).apply()
+            bump()
+        }
+
     var replyEnabled: Boolean
         get() = sp.getBoolean("reply", true)
         set(v) {
@@ -166,6 +174,14 @@ object Store {
             sp.edit().putString("pin", v).apply()
             bump()
         }
+
+    /** Whether a chat that appears for the first time starts switched on, per messenger. */
+    fun newChatsOn(app: String): Boolean = sp.getBoolean("new_$app", true)
+
+    fun setNewChatsOn(app: String, on: Boolean) {
+        sp.edit().putBoolean("new_$app", on).apply()
+        bump()
+    }
 
     fun appOn(app: String): Boolean = sp.getBoolean("app_$app", true)
 
@@ -273,7 +289,7 @@ object Store {
     @Synchronized
     fun touchChat(id: String, title: String, group: Boolean, time: Long): Chat {
         val c = chatMap[id]?.copy(title = title, isGroup = group, lastSeen = time)
-            ?: Chat(id, title, group, true, "", time)
+            ?: Chat(id, title, group, newChatsOn(Apps.of(id.substringBefore('|')) ?: Apps.WHATSAPP), "", time)
         chatMap[id] = c
         saveChats()
         bump()

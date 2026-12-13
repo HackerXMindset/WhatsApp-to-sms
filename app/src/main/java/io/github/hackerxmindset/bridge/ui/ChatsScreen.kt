@@ -42,7 +42,11 @@ import io.github.hackerxmindset.bridge.core.Store
 fun ChatsScreen() {
     Store.version.intValue
     var filter by remember { mutableIntStateOf(0) }
-    val all = Store.chats().sortedWith(compareByDescending<Chat> { it.enabled }.thenByDescending { it.lastSeen })
+    val current = Store.chats()
+    // The order is fixed while this tab is open, so a chat stays where it is when you switch it, instead of jumping away.
+    val order = remember { current.sortedWith(compareByDescending<Chat> { it.enabled }.thenByDescending { it.lastSeen }).map { it.id } }
+    val byId = current.associateBy { it.id }
+    val all = current.filter { it.id !in order }.sortedByDescending { it.lastSeen } + order.mapNotNull { byId[it] }
     val chats = when (filter) {
         1 -> all.filter { it.app == Apps.WHATSAPP }
         2 -> all.filter { it.app == Apps.TELEGRAM }
@@ -62,7 +66,7 @@ fun ChatsScreen() {
             )
         }
         LazyColumn(Modifier.padding(horizontal = 22.dp)) {
-            items(chats, key = { it.id }) { ChatRow(it) }
+            items(chats, key = { it.id }) { ChatRow(it, Modifier.animateItem()) }
         }
     }
 }
@@ -101,10 +105,10 @@ private fun Avatar(c: Chat) {
 }
 
 @Composable
-private fun ChatRow(c: Chat) {
+private fun ChatRow(c: Chat, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     var block by remember(c.id) { mutableStateOf(c.block) }
-    Column(Modifier.fillMaxWidth().clickable { open = !open }) {
+    Column(modifier.fillMaxWidth().clickable { open = !open }) {
         Row(Modifier.heightIn(min = 66.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(c)
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -114,7 +118,7 @@ private fun ChatRow(c: Chat) {
                     fontSize = 13.sp, color = Lcd.dim, modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            Switch(checked = c.enabled, onCheckedChange = { Store.setEnabled(c.id, it) })
+            BridgeSwitch(checked = c.enabled, onCheckedChange = { Store.setEnabled(c.id, it) })
         }
         if (open) {
             OutlinedTextField(

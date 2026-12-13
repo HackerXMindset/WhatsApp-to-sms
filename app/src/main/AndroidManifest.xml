@@ -47,6 +47,8 @@
 
         <receiver android:name=".send.SmsSentReceiver" android:exported="false" />
 
+        <receiver android:name=".calls.CallReminderReceiver" android:exported="false" />
+
         <receiver android:name=".calls.CallReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.PHONE_STATE" />

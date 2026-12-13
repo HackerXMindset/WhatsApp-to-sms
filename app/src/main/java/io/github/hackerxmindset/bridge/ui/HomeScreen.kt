@@ -9,6 +9,12 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -90,8 +96,9 @@ private fun Header(ready: Boolean) {
             Store.paused -> "Paused" to Lcd.dim
             else -> "Running" to Lcd.ok
         }
-        Box(Modifier.size(8.dp).background(color, CircleShape))
-        Text(label, Modifier.padding(start = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
+        val shownColor by animateColorAsState(color, tween(300), label = "status")
+        Box(Modifier.size(8.dp).background(shownColor, CircleShape))
+        Text(label, Modifier.padding(start = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = shownColor)
     }
 }
 
@@ -104,23 +111,31 @@ private fun RunningHome(ctx: Context, onSeeAll: () -> Unit) {
     val chats = Store.chats()
     val on = chats.count { it.enabled }
     val sent = Store.sentToday()
+    // The card fades to a quiet grey-green while forwarding is paused.
+    val heroColor by animateColorAsState(if (Store.paused) Color(0xFFDDDFD0) else Lcd.glass, tween(300), label = "hero")
 
     Column(
-        Modifier.padding(top = 22.dp).fillMaxWidth().background(Lcd.glass, RoundedCornerShape(28.dp)).padding(22.dp),
+        Modifier.padding(top = 22.dp).fillMaxWidth().background(heroColor, RoundedCornerShape(28.dp)).padding(22.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Forwarding", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Lcd.sub)
-                Text(
-                    if (Store.paused) "Paused" else "On",
-                    fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, color = Lcd.ink,
-                )
+                AnimatedContent(
+                    targetState = Store.paused,
+                    transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(150)) },
+                    label = "state",
+                ) { paused ->
+                    Text(
+                        if (paused) "Paused" else "On",
+                        fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, color = Lcd.ink,
+                    )
+                }
                 Text(
                     "to ${Store.keypadNumber}", fontFamily = FontFamily.Monospace, fontSize = 15.sp,
                     color = Lcd.sub, modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            Switch(checked = !Store.paused, onCheckedChange = { Store.paused = !it }, modifier = Modifier.scale(1.3f))
+            BridgeSwitch(checked = !Store.paused, onCheckedChange = { Store.paused = !it }, big = true)
         }
         Column(
             Modifier.padding(top = 18.dp).fillMaxWidth()

@@ -51,7 +51,6 @@ fun SettingsScreen() {
         Store.bump()
     }
     var edit by remember { mutableStateOf("") }
-    var apps by remember { mutableStateOf(false) }
     var help by remember { mutableStateOf(false) }
     var guide by remember { mutableStateOf(false) }
 
@@ -72,8 +71,25 @@ fun SettingsScreen() {
             listOf<@Composable () -> Unit>(
                 { SwitchRow("Shorten names", Store.shortenNames) { Store.shortenNames = it } },
                 { SwitchRow("Allow long messages", Store.longMessages) { Store.longMessages = it } },
-                { SettingRow("Apps", appsSummary(), onClick = { apps = true }) },
             ),
+        )
+        SettingGroup(
+            "WhatsApp",
+            listOf<@Composable () -> Unit>(
+                { SwitchRow("Forward WhatsApp chats", Store.appOn(Apps.WHATSAPP)) { Store.setAppOn(Apps.WHATSAPP, it) } },
+                { SwitchRow("New chats start on", Store.newChatsOn(Apps.WHATSAPP)) { Store.setNewChatsOn(Apps.WHATSAPP, it) } },
+            ),
+        )
+        SettingGroup(
+            "Telegram",
+            listOf<@Composable () -> Unit>(
+                { SwitchRow("Forward Telegram chats", Store.appOn(Apps.TELEGRAM)) { Store.setAppOn(Apps.TELEGRAM, it) } },
+                { SwitchRow("New chats start on", Store.newChatsOn(Apps.TELEGRAM)) { Store.setNewChatsOn(Apps.TELEGRAM, it) } },
+            ),
+        )
+        Text(
+            "New chats start on means a chat that messages you for the first time is forwarded straight away. Switch it off and new chats wait in the Chats tab until you switch them on. Telegram channels and bots can be noisy.",
+            fontSize = 13.sp, color = Lcd.dim, modifier = Modifier.padding(start = 4.dp, top = 10.dp),
         )
         SettingGroup(
             "Replying",
@@ -98,6 +114,13 @@ fun SettingsScreen() {
                         Store.callRing = it
                         if (it && !callPerms) askCalls.launch(callPermissions)
                     }
+                },
+                {
+                    SettingRow(
+                        "Remind me again",
+                        if (Store.callRemindMin == 0) "Off" else "after ${Store.callRemindMin} min",
+                        onClick = { edit = "remind" },
+                    )
                 },
                 {
                     SettingRow(
@@ -129,36 +152,19 @@ fun SettingsScreen() {
             hint = "How long after its last message a chat can still be answered.",
             onSave = { v -> v.toIntOrNull()?.let { Store.replyWindowMin = it } }, onClose = close,
         )
+        "remind" -> EditDialog(
+            "Remind me again after (minutes)", Store.callRemindMin.toString(), KeyboardType.Number,
+            hint = "0 turns it off. If you have not called back by then, Bridge texts once more.",
+            onSave = { v -> v.toIntOrNull()?.let { Store.callRemindMin = it } }, onClose = close,
+        )
         "pin" -> EditDialog(
             "Safety PIN", Store.pin, KeyboardType.Text,
             hint = "If set, start every command with it, for example 1234 r 2 hello. Leave empty for none.",
             onSave = { Store.pin = it.filter(Char::isLetterOrDigit).take(8) }, onClose = close,
         )
     }
-    if (apps) {
-        AlertDialog(
-            onDismissRequest = { apps = false },
-            title = { Text("Apps") },
-            text = {
-                Column {
-                    SwitchRow("WhatsApp", Store.appOn(Apps.WHATSAPP)) { Store.setAppOn(Apps.WHATSAPP, it) }
-                    SwitchRow("Telegram", Store.appOn(Apps.TELEGRAM)) { Store.setAppOn(Apps.TELEGRAM, it) }
-                    Text(
-                        "Telegram channels and bots can be noisy. Switch those chats off in the Chats tab.",
-                        fontSize = 13.sp, color = Lcd.dim, modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { apps = false }) { Text("Done") } },
-        )
-    }
     if (help) HelpSheet(onClose = { help = false }, onGuide = { guide = true })
     if (guide) RestrictedGuide(onClose = { guide = false; Store.guideSeen = true })
-}
-
-private fun appsSummary(): String {
-    val on = listOf(Apps.WHATSAPP, Apps.TELEGRAM).filter { Store.appOn(it) }
-    return if (on.isEmpty()) "None" else on.joinToString(", ")
 }
 
 /** Everything that was once spread over the Home screen: the checks, the fixes and the test text. */

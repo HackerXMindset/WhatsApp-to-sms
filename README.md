@@ -41,7 +41,7 @@ No accounts, no servers, no cloud. The app has no internet permission at all.
 
 | | |
 |---|---|
-| **Messages on the keypad phone** | Every chat is on by default. Switch off the ones you don't want, per chat or per app. Groups show who wrote: `Family/Anna V.: dinner at six?` |
+| **Messages on the keypad phone** | New chats start on, or off if you prefer, separately for WhatsApp and Telegram. Switch chats off one by one, or a whole app. Groups show who wrote: `Family/Anna V.: dinner at six?` |
 | **Answer from the keypad** | Text `r 2 on my way` and it goes to chat 2 (beta, see [Good to know](#good-to-know)) |
 | **Call alerts** | Bridge texts you who called and when: `Missed call: Mama, 14:32`. Optionally also the moment it starts ringing: `Calling: Mama, 14:32` |
 | **Telegram too** | Telegram chats are marked `TG`, for example `2 TG Anna: lunch?` (beta) |
@@ -55,7 +55,7 @@ No accounts, no servers, no cloud. The app has no internet permission at all.
 1. **[Download Bridge.apk](https://github.com/HackerXMindset/WhatsApp-to-sms/releases/latest/download/Bridge.apk)**, open it and allow installs from your browser or file manager.
 2. Open Bridge. It walks you through setup one step at a time: the keypad phone's number, SMS permission, notification access, and keeping Bridge running.
 3. Tap **Send test SMS**. The text should arrive on the keypad phone.
-4. Get a chat message. The chat appears under **Chats**, already on.
+4. Get a chat message. The chat appears under **Chats**, switched on unless you changed that in Settings.
 
 > **Greyed-out switch?** On Android 13 and newer, open Bridge's App info, tap the three dots and choose *Allow restricted settings*. Then try again.
 >
@@ -128,7 +128,7 @@ Anyone who knows a phrase can run its action, and the phrase sits in the SMS inb
 
 ## Call alerts
 
-Under *Settings*, *Calls*, switch on **Tell me about missed calls** and Bridge texts the keypad phone with the caller's name and the time. **Tell me when someone calls** does the same the moment the phone starts ringing. A call you decline yourself is not reported. Unknown callers show as their number. Call alerts count in the daily SMS limit and stop while forwarding is paused. Android asks for phone, call log and contacts permissions the first time.
+Under *Settings*, *Calls*, switch on **Tell me about missed calls** and Bridge texts the keypad phone with the caller's name and the time. **Tell me when someone calls** does the same the moment the phone starts ringing. A call you decline yourself is not reported. Unknown callers show as their number. **Remind me again** sends one more text after the time you choose (for example 15 minutes) if the call log shows you haven't called back, like `Reminder: missed call from Mama at 14:32`. It is off until you set a number of minutes. In deep sleep it can arrive a few minutes late. Call alerts count in the daily SMS limit and stop while forwarding is paused. Android asks for phone, call log and contacts permissions the first time.
 
 ## Permissions
 
